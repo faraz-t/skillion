@@ -56,7 +56,6 @@ function PatchNotes() {
         <li>New minigames added: Skyline, Ricochet, Orbit, and Aperture.</li>
         <li>Removed minigames: The Wheel, Number Line, Unscramble, and Crash Landing.</li>
         <li><strong>Pizza:</strong> Now shows size of initial slice.</li>
-        <li><strong>Unscramble:</strong> Added time limit.</li>
         <li><strong>Tempo:</strong> Renamed to <strong>Heartbeat</strong> and redesigned.</li>
         <li><strong>Hovercraft:</strong> Made more difficult by decreasing max time.</li>
         <li><strong>Stopwatch:</strong> Reworked to be less boring (4x more stopwatches), but also made the scoring system easier.</li>
