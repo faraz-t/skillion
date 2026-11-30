@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { accuracyFromError, makeRng } from "@/lib/skillion";
 import { clamp, GameBoard } from "./game-board";
 import { GameResult } from "./game-result";
@@ -112,6 +112,7 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
   const [phase, setPhase] = useState<"ready" | "waiting" | "pouring" | "done">("ready");
   const [view, setView] = useState({ vol: 0, t: 0, rate: 1 });
   const [result, setResult] = useState<(Outcome & { vol: number }) | null>(null);
+  const pouring = phase === "pouring";
   const volRef = useRef(0);
   const frame = useRef<number | null>(null);
   const startTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -121,7 +122,7 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
     if (startTimer.current !== null) clearTimeout(startTimer.current);
   }, []);
 
-  const finish = () => {
+  const finish = useCallback(() => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = null;
     const vol = volRef.current;
@@ -135,7 +136,18 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
         ? `Overflowed... the target was ${Math.round(glass.target * 100)}%.`
         : `You stopped at ${Math.round(vol * 100)}% full. The target was ${Math.round(glass.target * 100)}%.`,
     });
-  };
+  }, [difficulty, glass.target]);
+
+  useEffect(() => {
+    if (!pouring) return;
+    const stopOnSpace = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat) return;
+      event.preventDefault();
+      finish();
+    };
+    window.addEventListener("keydown", stopOnSpace);
+    return () => window.removeEventListener("keydown", stopOnSpace);
+  }, [finish, pouring]);
 
   const begin = () => {
     if (phase !== "ready") return;
@@ -166,7 +178,6 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
     frame.current = requestAnimationFrame(tick);
   };
 
-  const pouring = phase === "pouring";
   const surfaceY = levelY(glass.cum, view.vol);
   const hasWater = view.vol > 0;
   const amplitude = pouring ? 2.4 : 1;
