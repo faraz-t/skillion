@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { accuracyFromError, makeRng } from "@/lib/skillion";
-import { boardPoint, clamp, Countdown, GameBoard } from "./game-board";
+import { boardPoint, clamp, GameBoard } from "./game-board";
 import { GameResult } from "./game-result";
 import type { GameProps, Outcome, Point } from "./types";
 
@@ -121,16 +121,8 @@ export default function PerimeterGame({ difficulty, seed, maxPoints, onComplete 
     return { shape: options[Math.floor(rng() * options.length)], target: 200 + Math.floor(rng() * 130) };
   }, [seed, difficulty]);
 
-  const refSeconds = difficulty >= 3 ? 3.2 - (difficulty - 3) * 0.8 : null;
-  const [refVisible, setRefVisible] = useState(true);
   const [stroke, setStroke] = useState<Point[]>([]);
   const [result, setResult] = useState<(Outcome & { outline: Point[]; perimeter: number }) | null>(null);
-
-  useEffect(() => {
-    if (refSeconds === null) return;
-    const id = window.setTimeout(() => setRefVisible(false), refSeconds * 1000);
-    return () => window.clearTimeout(id);
-  }, [refSeconds]);
 
   const drawn = stroke.length > 1 ? length(stroke, false) : 0;
   const rulerX = (len: number) => 180 - len / 2;
@@ -163,13 +155,11 @@ export default function PerimeterGame({ difficulty, seed, maxPoints, onComplete 
         className="board-dashed"
         pointerEvents="none"
       />
-      {(refVisible || result) && (
-        <g>
-          <line x1={rulerX(target * scale)} y1={REF_Y} x2={rulerX(target * scale) + target * scale} y2={REF_Y} className="board-answer-line" />
-          <line x1={rulerX(target * scale)} y1={REF_Y - 7} x2={rulerX(target * scale)} y2={REF_Y + 7} className="board-answer-line" />
-          <line x1={rulerX(target * scale) + target * scale} y1={REF_Y - 7} x2={rulerX(target * scale) + target * scale} y2={REF_Y + 7} className="board-answer-line" />
-        </g>
-      )}
+      <g>
+        <line x1={rulerX(target * scale)} y1={REF_Y} x2={rulerX(target * scale) + target * scale} y2={REF_Y} className="board-answer-line" />
+        <line x1={rulerX(target * scale)} y1={REF_Y - 7} x2={rulerX(target * scale)} y2={REF_Y + 7} className="board-answer-line" />
+        <line x1={rulerX(target * scale) + target * scale} y1={REF_Y - 7} x2={rulerX(target * scale) + target * scale} y2={REF_Y + 7} className="board-answer-line" />
+      </g>
       {result && (
         <g>
           <line x1={rulerX(result.perimeter * scale)} y1={OWN_Y} x2={rulerX(result.perimeter * scale) + result.perimeter * scale} y2={OWN_Y} className="board-accent-line" strokeWidth="3" />
@@ -201,7 +191,7 @@ export default function PerimeterGame({ difficulty, seed, maxPoints, onComplete 
   return (
     <div className="game-content">
       <p className="game-prompt">Draw a <strong>{shape}</strong> whose perimeter matches the length of the line.</p>
-      {refSeconds !== null && refVisible ? <Countdown seconds={refSeconds} /> : <div className="countdown idle" aria-hidden="true" />}
+      <div className="countdown idle" aria-hidden="true" />
       {board}
       <div className="button-row">
         <button type="button" className="secondary-button" disabled={stroke.length === 0} onClick={() => setStroke([])}>Clear</button>

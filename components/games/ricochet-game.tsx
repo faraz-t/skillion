@@ -284,7 +284,7 @@ export default function RicochetGame({ difficulty, seed, maxPoints, onComplete }
     const lastStep = shot.points.length - 1;
     const rest = 0.35; // seconds the ball rests before the result appears
     const tick = (now: number) => {
-      const elapsed = (now - startedAt) / 1000;
+      const elapsed = Math.max(0, (now - startedAt) / 1000);
       const step = Math.min(lastStep, Math.floor(elapsed / DT));
       if (elapsed < lastStep * DT + rest) {
         setFlight({ shot, step });
