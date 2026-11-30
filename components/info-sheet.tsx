@@ -109,7 +109,7 @@ function About() {
       <h4>Special thanks</h4>
       <ul>
         <li>cowislife - playtesting + minigame ideas + suggestions</li>
-        <li>mazon lilo - playtesting + suggestions</li>
+        <li>mazon lilo - playtesting + minigame ideas + suggestions</li>
         <li>kanku - playtesting</li>
       </ul>
 
