@@ -5,7 +5,7 @@ import { formatPoints } from "@/lib/skillion";
 
 type Tone = "good" | "ok" | "bad";
 
-/** [label, tone, number of ✶ earned] */
+/** [label, tone, rating] */
 function verdictOf(accuracy: number): [string, Tone, number] {
   if (accuracy >= 0.97) return ["Perfect", "good", 3];
   if (accuracy >= 0.85) return ["Excellent", "good", 2];
@@ -53,7 +53,9 @@ export function GameResult({
       <div className="result-panel">
         <div className="result-panel-row">
           <div className="game-result-points">+{formatPoints(displayed)}</div>
-          <p className="game-result-detail">{detail}</p>
+          <div className="result-text">
+            <p className="game-result-detail">{detail}</p>
+          </div>
         </div>
         <div className="result-meter" aria-hidden="true">
           <i className={`tone-${tone}`} style={{ width: `${Math.round(accuracy * 100)}%` }} />

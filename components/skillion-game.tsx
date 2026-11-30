@@ -16,6 +16,8 @@ import {
 } from "@/lib/skillion";
 import { GAME_COMPONENTS, type AnyGameType } from "./games/game-registry";
 import { GameIntro } from "./games/game-intro";
+import { Info, ScrollText } from "lucide-react";
+import { InfoSheet, type SheetKind } from "./info-sheet";
 
 function shortPoints(value: number) {
   return value >= 1000 ? `${+(value / 1000).toFixed(1)}k` : String(value);
@@ -33,6 +35,21 @@ function difficultyOf(index: number) {
   return index < 25 ? rowOf(index) : 4;
 }
 
+// How many times the player has reset today's grid. Every reset bumps it, and it feeds the RNG
+// seed (`<date>:order-<n>`), so a reset deals a genuinely new grid. It has to survive a page
+// refresh, otherwise a refresh falls back to order 0 and you get the original grid back. This key
+// deliberately doesn't start with `skillion-${TITLE}-`, so wiping progress never wipes it.
+const orderKey = (date: string) => `skillion-meta-order-${date}`;
+
+function readGridOrder(date: string) {
+  try {
+    const value = Number.parseInt(localStorage.getItem(orderKey(date)) ?? "0", 10);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export default function SkillionGame() {
   const [seed, setSeed] = useState("");
   const [gridOrder, setGridOrder] = useState(0);
@@ -48,6 +65,7 @@ export default function SkillionGame() {
   const [playing, setPlaying] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [sheet, setSheet] = useState<SheetKind | null>(null);
   const resetTimer = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -88,7 +106,13 @@ export default function SkillionGame() {
   };
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => setSeed(getDailySeed()), 0);
+    // Seed and reset counter are set together so the grid is only ever built once, with the
+    // right seed, instead of flashing the order-0 grid before switching.
+    const timeout = window.setTimeout(() => {
+      const date = getDailySeed();
+      setGridOrder(readGridOrder(date));
+      setSeed(date);
+    }, 0);
     return () => window.clearTimeout(timeout);
   }, []);
 
@@ -116,6 +140,14 @@ export default function SkillionGame() {
   const hasPlayableSkillGame = cells.slice(0, 25).some(
     (cell, index) => !cell && isUnlocked(rowOf(index)),
   );
+  // The left gutter is a ruler: row r's band fills as skill points travel from its threshold
+  // to the next one, so the line arrives at each lock just as the row opens.
+  const skillMax = ROW_VALUES.reduce((sum, value) => sum + value, 0) * 5;
+  const gaugeFill = (row: number) => {
+    const from = UNLOCK_THRESHOLDS[row];
+    const to = row < 5 ? UNLOCK_THRESHOLDS[row + 1] : skillMax;
+    return Math.max(0, Math.min(1, (skillPoints - from) / (to - from)));
+  };
   const shareAvailable = finaleComplete || (!hasPlayableSkillGame && !isUnlocked(5));
 
   const resetProgress = () => {
@@ -129,9 +161,11 @@ export default function SkillionGame() {
     setConfirmingReset(false);
     const next = new Array<CellResult | null>(26).fill(null);
     setCells(next);
-    setGridOrder((order) => order + 1);
+    const nextOrder = gridOrder + 1;
+    setGridOrder(nextOrder);
     setActiveIndex(null);
     try {
+      localStorage.setItem(orderKey(seed), String(nextOrder));
       for (let i = localStorage.length - 1; i >= 0; i -= 1) {
         const key = localStorage.key(i);
         if (key?.startsWith(`skillion-${TITLE}-`)) localStorage.removeItem(key);
@@ -218,7 +252,8 @@ export default function SkillionGame() {
           <div className="game-row" key={row}>
             <div
               className={`row-lock row-lock-${row}${isUnlocked(row) ? " row-lock-open" : ""}`}
-              title="Score needed to unlock this row"
+              style={{ "--fill": gaugeFill(row) } as React.CSSProperties}
+              title={isUnlocked(row) ? undefined : `Score ${formatPoints(UNLOCK_THRESHOLDS[row])} to unlock this row`}
             >
               <span className="lock-icon" aria-hidden="true" />
               <span className="lock-label">{shortPoints(UNLOCK_THRESHOLDS[row])}</span>
@@ -245,8 +280,14 @@ export default function SkillionGame() {
                     >
                       <span className="tile-name">{game.name}</span>
                       <span className="tile-score">
-                        {result ? shortPoints(result.points) : "–"}
-                        <i>/{shortPoints(maxOf(index))}</i>
+                        {result ? (
+                          <>
+                            {shortPoints(result.points)}
+                            <i>/{shortPoints(maxOf(index))}</i>
+                          </>
+                        ) : (
+                          shortPoints(maxOf(index))
+                        )}
                       </span>
                     </button>
                   );
@@ -272,12 +313,32 @@ export default function SkillionGame() {
       <footer className="game-footer">
         <button
           type="button"
+          className="footer-icon"
+          onClick={() => setSheet("notes")}
+          aria-label="Patch notes"
+          title="Patch notes"
+        >
+          <ScrollText size={18} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           className={`reset-button${confirmingReset ? " confirming" : ""}`}
           onClick={resetProgress}
         >
           {confirmingReset ? "tap again" : "reset"}
         </button>
+        <button
+          type="button"
+          className="footer-icon"
+          onClick={() => setSheet("info")}
+          aria-label="Info"
+          title="Info"
+        >
+          <Info size={18} strokeWidth={1.8} aria-hidden="true" />
+        </button>
       </footer>
+
+      {sheet && <InfoSheet kind={sheet} onClose={() => setSheet(null)} />}
 
       {activeIndex !== null && activeGame && ActiveGameComponent && (
         <div

@@ -73,8 +73,8 @@ export default function ColorGame({ difficulty, seed, maxPoints, onComplete }: G
       <GameBoard label="Color match">
         <rect x="0" y="-90" width="180" height="524" fill={hex(target)} />
         <rect x="180" y="-90" width="180" height="524" fill={hex(guess)} />
-        <text x="90" y="40" textAnchor="middle" className="swatch-label" fill={readable(target)}>TARGET</text>
-        <text x="270" y="40" textAnchor="middle" className="swatch-label" fill={readable(guess)}>YOURS</text>
+        <text x="90" y="40" textAnchor="middle" className="swatch-label" fill={readable(target)}>Target</text>
+        <text x="270" y="40" textAnchor="middle" className="swatch-label" fill={readable(guess)}>Yours</text>
         <text x="90" y="336" textAnchor="middle" className="swatch-hex" fill={readable(target)}>{hex(target)}</text>
         <text x="270" y="336" textAnchor="middle" className="swatch-hex" fill={readable(guess)}>{hex(guess)}</text>
       </GameBoard>

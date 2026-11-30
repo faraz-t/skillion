@@ -15,28 +15,28 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Cut off the given percentage.",
   },
   timer: {
-    how: "Try to stop the slowly fading stopwatch at the right time.",
+    how: "Stop four clocks at their target times. All clocks start together and fade after a few seconds.",
   },
   middle: {
     how: "Tap the center of gravity of all the circles. ",
   },
-  "number-line": {
-    how: "Place the number where it belongs on a line from a thousand to a billion (log scale).",
+  rings: {
+    how: "Survive as long as you can as rings close in. Hold the screen (or Space) to spin clockwise, release to spin counterclockwise, and slip through the gap in each ring.",
   },
   mines: {
     how: "Invisible mines will briefly flash; try to remember where they were and travel to the goalpost.",
   },
   wheel: {
-    how: "The wheel spins and goes dark at a random time; try to remember the number.",
+    how: "Memorize the heights of the bars, then drag each bar to recreate them.",
   },
   tempo: {
-    how: "Tap at the right pace.",
+    how: "Tap the heart at the right beat. The pulsing guide disappears after your first tap.",
   },
-  scramble: {
-    how: "Memorize the letters, then unscramble the word.",
+  orbit: {
+    how: "Your dot circles a planet, and tapping flips the orbit between inner and outer rings. Debris drifts in on both. Survive as long as you can.",
   },
   "sweet-spot": {
-    how: "Stop the moving slider at the right spot.",
+    how: "Stop the moving slider at the right spot with a tap, button, or Space.",
   },
   perimeter: {
     how: "Draw a shape with the same perimeter as the given line.",
@@ -45,7 +45,7 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Memorize the color, then recreate it.",
   },
   landing: {
-    how: "Try to predict the trajectory of the ball and tap where it will land.",
+    how: "Land the ball on the target.",
   },
   lazers: {
     how: "Select a fixed point inside the box, then avoid the reflecting lazers.",

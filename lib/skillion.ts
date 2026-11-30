@@ -4,11 +4,11 @@ export type GameType =
   | "split"
   | "timer"
   | "middle"
-  | "number-line"
+  | "rings"
   | "mines"
   | "wheel"
   | "tempo"
-  | "scramble"
+  | "orbit"
   | "sweet-spot"
   | "perimeter"
   | "color"
@@ -39,24 +39,24 @@ export type CellResult = {
 export const TITLE = "Million Grid";
 export const ROW_VALUES = [30000, 35000, 40000, 45000, 50000];
 export const FINALE_VALUE = 100000;
-export const UNLOCK_THRESHOLDS = [0, 100000, 200000, 400000, 600000, 900000];
+export const UNLOCK_THRESHOLDS = [0, 100000, 200000, 400000, 600000, 800000];
 export const SHAPE = 2;
 
 export const GAME_POOL: GameDefinition[] = [
   { type: "count", name: "Count" },
   { type: "pizza", name: "Pizza" },
   { type: "split", name: "Split" },
-  { type: "timer", name: "STOPWATCH" },
+  { type: "timer", name: "Stopwatch" },
   { type: "middle", name: "Gravity" },
-  { type: "number-line", name: "Number line" },
+  { type: "rings", name: "Aperture" },
   { type: "mines", name: "Minefield" },
-  { type: "wheel", name: "The Wheel" },
-  { type: "tempo", name: "Tempo" },
-  { type: "scramble", name: "Unscramble" },
+  { type: "wheel", name: "Skyline" },
+  { type: "tempo", name: "Heartbeat" },
+  { type: "orbit", name: "Orbit" },
   { type: "sweet-spot", name: "Sweet spot" },
   { type: "perimeter", name: "Perimeter" },
   { type: "color", name: "Color match" },
-  { type: "landing", name: "Crash Landing" },
+  { type: "landing", name: "Ricochet" },
   { type: "lazers", name: "Lazer Tag" },
   { type: "traveller", name: "Traveller" },
   { type: "fill", name: "Waterfall" },
@@ -72,7 +72,7 @@ export const GAME_POOL: GameDefinition[] = [
 
 export const FINALE_GAME: GameDefinition = {
   type: "luck",
-  name: "LUCK",
+  name: "Luck",
 };
 
 export function hashSeed(seed: string): number {

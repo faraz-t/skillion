@@ -189,7 +189,7 @@ export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameP
   };
 
   const wheel = (
-    <GameBoard label="LUCK roulette wheel">
+    <GameBoard label="Luck roulette wheel">
       <g
         style={{ transform: `rotate(${spinAngle}deg)` }}
         className={spinning ? "luck-wheel spinning" : "luck-wheel"}
@@ -214,7 +214,7 @@ export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameP
           );
         })}
         <circle cx={CX} cy={CY} r={HUB} className="luck-hub" />
-        <text x={CX} y={CY + 6} textAnchor="middle" className="luck-hub-label">LUCK</text>
+        <text x={CX} y={CY + 6} textAnchor="middle" className="luck-hub-label">Luck</text>
       </g>
       <circle cx={CX} cy={CY} r={R} className="luck-rim" />
       <polygon points={`${CX - 9},${CY - R - 14} ${CX + 9},${CY - R - 14} ${CX},${CY - R + 5}`} className="luck-pointer" />

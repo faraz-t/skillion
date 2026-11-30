@@ -8,7 +8,8 @@
   --muted: #8c857b;
   --blue: #8db4d8;
   --line: rgba(243, 236, 226, 0.32);
-  --font-sans: "Arial", "Helvetica", sans-serif;
+  --gap: 3px;
+  --font-sans: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
   color-scheme: dark;
 }
 
@@ -87,17 +88,52 @@ input {
 }
 
 .game-footer {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: flex-end;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 10px;
   padding: 0 47px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.footer-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #d7d2ca;
+  cursor: pointer;
+}
+
+.footer-icon:first-child {
+  justify-self: start;
+  margin-left: -9px;
+}
+
+.footer-icon:last-child {
+  justify-self: end;
+  margin-right: -9px;
+}
+
+.footer-icon:hover,
+.footer-icon:focus-visible {
+  color: var(--ink);
+  outline: none;
+}
+
+.footer-icon:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: -4px;
 }
 
 .reset-button {
@@ -142,25 +178,48 @@ input {
   gap: 3px;
 }
 
+/*
+ * The gutter is a ruler. Each row is one band of it, and the thresholds sit in the middle of the
+ * row they unlock. The line fills (--fill) as your points approach the next threshold, so
+ * the painting is "revealed" row by row as the line travels down.
+ */
 .row-lock {
+  position: relative;
   display: flex;
-  width: 44px;
-  min-width: 44px;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   gap: 3px;
+  padding: 0 9px;
   color: var(--lock-color);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
 
+.row-lock::before,
+.row-lock::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2px;
+}
+
+.row-lock::before {
+  bottom: calc(var(--gap) * -1);
+  background: rgba(243, 236, 226, 0.14);
+}
+
+.row-lock::after {
+  height: calc(var(--fill, 0) * (100% + var(--gap)));
+  background: var(--lock-color);
+  transition: height 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
 .lock-icon {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   mask-image: url("/lock.png");
   mask-position: center;
   mask-repeat: no-repeat;
@@ -169,47 +228,24 @@ input {
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: contain;
+  background: currentColor;
   flex: none;
 }
 
 .lock-label {
-  width: 100%;
-  text-align: center;
   white-space: nowrap;
 }
 
-.row-lock-0 .lock-icon {
-  background: #77a75b;
-}
+.row-lock-0 { --lock-color: #77a75b; }
+.row-lock-1 { --lock-color: #9aa75c; }
+.row-lock-2 { --lock-color: #c0a45c; }
+.row-lock-3 { --lock-color: #b87550; }
+.row-lock-4 { --lock-color: #b4574b; }
+.row-lock-5 { --lock-color: #8a3436; }
 
-.row-lock-1 .lock-icon {
-  background: #9aa75c;
-}
-
-.row-lock-2 .lock-icon {
-  background: #c0a45c;
-}
-
-.row-lock-3 .lock-icon {
-  background: #b87550;
-}
-
-.row-lock-4 .lock-icon {
-  background: #96483f;
-}
-
-.row-lock-5 .lock-icon {
-  background: #5f2021;
-}
-
-.row-lock-0 { color: #77a75b; }
-.row-lock-1 { color: #9aa75c; }
-.row-lock-2 { color: #c0a45c; }
-.row-lock-3 { color: #b87550; }
-.row-lock-4 { color: #96483f; }
-.row-lock-5 { color: #5f2021; }
-
-.row-lock-open {
+/* An unlocked row drops its lock and threshold; the line alone stays. */
+.row-lock-open .lock-icon,
+.row-lock-open .lock-label {
   visibility: hidden;
 }
 
@@ -267,29 +303,35 @@ input {
   left: 0;
   top: 0;
   width: 100%;
-  max-width: none;
-  padding: 7px;
+  padding: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .tile-score {
   position: absolute;
-  right: 7px;
+  left: 8px;
   bottom: 7px;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .tile-score i {
-  opacity: 0.75;
+  opacity: 0.7;
   font-style: normal;
+}
+
+.game-tile.done .tile-score {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .game-row:last-child {
@@ -359,6 +401,127 @@ input {
   outline-offset: 2px;
 }
 
+/* ---- popups: patch notes and info ---- */
+
+.sheet {
+  cursor: auto;
+  width: min(100%, 460px);
+  max-height: min(100%, 680px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(243, 236, 226, 0.55);
+  background: #000;
+  color: var(--ink);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 12px 14px 22px;
+  border-bottom: 1px solid rgba(243, 236, 226, 0.2);
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgba(243, 236, 226, 0.8);
+  cursor: pointer;
+}
+
+.sheet-close:hover,
+.sheet-close:focus-visible {
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  padding: 6px 22px 24px;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+}
+
+.sheet-body h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sheet-body h3 time {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-body h4 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sheet-body p {
+  margin: 0 0 10px;
+  color: rgba(243, 236, 226, 0.78);
+  text-wrap: pretty;
+}
+
+.sheet-body a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+}
+
+.sheet-body a:hover,
+.sheet-body a:focus-visible {
+  color: var(--ink);
+}
+
+.sheet-body ul {
+  list-style: disc;
+  margin: 0 0 10px;
+  padding-left: 18px;
+  color: rgba(243, 236, 226, 0.78);
+}
+
+.sheet-body li {
+  margin: 0 0 4px;
+  padding-left: 2px;
+}
+
+.sheet-body li::marker {
+  color: rgba(243, 236, 226, 0.78);
+}
+
+.sheet-body strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
 /* ==========================================================================
    Minigame stage
    A single floating black card. The board fills the whole card; the prompt,
@@ -396,15 +559,15 @@ input {
   width: min(100%, 540px, calc((100dvh - 24px) * 360 / 524));
   aspect-ratio: 360 / 524;
   overflow: hidden;
-  border: 1px solid #fff;
+  border: 1px solid rgba(243, 236, 226, 0.55);
   border-radius: 0;
   background: #000;
   color: #fff;
-  font-family: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
 }
 
-/* ---- intro: gradient hero tile (like a grid tile) + ruled details + start bar ---- */
+/* ---- intro: big title on the rainbow gradient, the rules, what it is worth, then Play ---- */
 
 .stage-close {
   position: absolute;
@@ -413,21 +576,22 @@ input {
   right: 8px;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.85);
   cursor: pointer;
 }
 
 .stage-close:hover,
 .stage-close:focus-visible {
   color: #fff;
-  outline: 1px solid #fff;
+  outline: 2px solid #fff;
+  outline-offset: -2px;
 }
 
 .stage-intro {
@@ -441,54 +605,37 @@ input {
   background-repeat: repeat;
 }
 
-/* public/rainbowgradient.jpg fills the hero, shaded the same way the grid tiles are. */
+/* public/rainbowgradient.jpg fills the hero, shaded a little so the title always reads. */
 .stage-hero {
   position: relative;
-  flex: 0 0 42%;
+  flex: 0 0 44%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 5cqw 6cqw 5.5cqw;
+  justify-content: flex-end;
+  padding: 5cqw 6cqw;
   overflow: hidden;
-  border-bottom: 1px solid #fff;
   background:
     linear-gradient(rgba(8, 8, 10, 0.18), rgba(8, 8, 10, 0.5)),
     #000 url("/rainbowgradient.jpg") center / cover no-repeat;
 }
 
-.stage-hero-meta {
-  display: flex;
-  align-items: center;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
-}
-
-.stage-hero-meta i {
-  font-style: normal;
-  margin-right: 4px;
-}
-
 .stage-title {
-  max-width: 88cqw;
+  max-width: 100%;
   margin: 0;
   color: #fff;
   font-size: var(--title-size, 11cqw);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 0.95;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
   white-space: nowrap;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.4);
 }
 
 .stage-body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 5cqw 6cqw 6cqw;
+  padding: 6cqw 6cqw 6cqw;
 }
 
 .stage-body-finale .stage-start {
@@ -496,88 +643,49 @@ input {
 }
 
 .stage-copy {
+  max-width: 34ch;
   margin: 0;
-  color: #f3ece2;
-  font-size: clamp(15px, 4.6cqw, 21px);
+  color: var(--ink);
+  font-size: clamp(16px, 5cqw, 22px);
   font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
   text-wrap: pretty;
   white-space: pre-line;
 }
 
-.stage-info-icon {
-  float: left;
-  width: 18px;
-  height: 18px;
-  margin: 3px 8px 0 0;
-  color: var(--muted);
-}
-
-/* One-line facts strip, like the inline description above it. */
+/* What it's worth and where it sits on the difficulty ramp. No ruled box: just a line of facts. */
 .stage-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: auto 0 5cqw;
-  padding: 0;
-  align-items: center;
-  border-top: 1px solid rgba(243, 236, 226, 0.24);
-  border-bottom: 1px solid rgba(243, 236, 226, 0.24);
-}
-
-.stage-facts > div {
-  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 0 11px;
-}
-
-.stage-facts > div + div {
-  justify-content: flex-end;
-  padding-left: 8px;
-  border-left: 1px solid rgba(243, 236, 226, 0.24);
-}
-
-.stage-fact-label {
-  flex: 0 0 auto;
-  color: rgba(243, 236, 226, 0.58);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.stage-fact-value {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #f3ece2;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  justify-content: space-between;
+  gap: 12px;
+  margin: auto 0 4cqw;
+  color: rgba(243, 236, 226, 0.62);
+  font-size: 14px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.stage-fact-value.stage-pips {
-  gap: 6px;
+.stage-facts strong {
+  color: var(--ink);
+  font-weight: 700;
 }
 
-.stage-pips em {
-  color: #f3ece2;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 700;
+.stage-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .pips {
   display: inline-flex;
-  gap: 2px;
+  gap: 3px;
 }
 
 .pips b {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border: 1px solid rgba(243, 236, 226, 0.3);
 }
 
@@ -591,32 +699,34 @@ input {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  height: 54px;
+  height: 58px;
   margin: 0;
-  padding: 0 18px;
+  padding: 0 20px;
   border: 0;
   border-radius: 0;
   background: #f3ece2;
   color: #0b0b0c;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: -0.005em;
   cursor: pointer;
 }
 
 .stage-start-arrow {
-  font-size: 14px;
+  display: grid;
+  place-items: center;
   line-height: 1;
-  letter-spacing: 0;
 }
 
-.stage-start:hover,
+.stage-start:hover {
+  background: #fff;
+}
+
 .stage-start:focus-visible {
   background: #fff;
-  outline: none;
+  outline: 2px solid #fff;
+  outline-offset: 3px;
 }
-
-
 
 /* ---- play area: board fills the card; prompt on top, controls at the bottom ---- */
 
@@ -652,19 +762,21 @@ input {
 .stage .game-prompt {
   position: absolute;
   z-index: 4;
-  top: 16px;
+  top: 18px;
+  left: 20px;
   right: 20px;
-  width: 70%;
+  max-width: 34ch;
   min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: clamp(12px, 3.5cqw, 15px);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: clamp(13px, 4cqw, 16px);
   font-weight: 500;
   line-height: 1.35;
-  text-align: right;
-  text-wrap: balance;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-wrap: pretty;
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.55);
   pointer-events: none;
 }
@@ -680,13 +792,12 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
-/* Small all-caps readouts drawn on a board (moves, height, width…). */
+/* Small readouts drawn on a board (moves, height, width…). */
 .board-hud {
-  fill: rgba(255, 255, 255, 0.55);
-  font-size: 11px;
-  font-weight: 700;
+  fill: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.12em;
   pointer-events: none;
 }
 
@@ -819,9 +930,9 @@ input {
 
 .luck-hub-label {
   fill: #f3ece2;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: -0.01em;
 }
 
 .luck-rim {
@@ -865,9 +976,8 @@ input {
 
 .luck-dashboard span {
   color: rgba(243, 236, 226, 0.65);
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .luck-dashboard strong {
@@ -931,9 +1041,8 @@ input {
 .luck-color-bet.green { background: #30643a; }
 
 .luck-color-bet span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .luck-color-bet small {
@@ -1017,9 +1126,8 @@ input {
 
 .pillar-hint {
   fill: rgba(255, 255, 255, 0.6);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 600;
   text-anchor: middle;
   pointer-events: none;
 }
@@ -1027,11 +1135,9 @@ input {
 .game-hint {
   margin: 0;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 500;
   text-align: center;
-  text-transform: uppercase;
 }
 
 /* Thin bar along the top edge of the card; drains when something is only shown briefly. */
@@ -1072,17 +1178,16 @@ input {
   margin: 0;
 }
 
-/* Same language as the grid page: flat edges, uppercase micro-labels. */
+/* Same language as the grid page: flat edges, sentence-case verbs. */
 .stage .primary-button,
 .stage .secondary-button {
-  min-height: 50px;
+  min-height: 52px;
   margin: 0;
   border-radius: 0;
   padding: 0 20px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
 }
 
 .stage .primary-button {
@@ -1183,7 +1288,7 @@ input {
   gap: 8px;
 }
 
-/* A single typed answer shares its row with the button (Unscramble). */
+/* A single typed answer shares its row with the button (Count, Luck). */
 .stage .game-content:has(> .guess-input) > .guess-input {
   flex: 1 1 0;
 }
@@ -1283,6 +1388,14 @@ input {
   pointer-events: none;
 }
 
+.pizza-start-line {
+  stroke: rgba(243, 236, 226, 0.75);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
 .pizza-target-line {
   stroke: var(--good);
   stroke-width: 3;
@@ -1328,15 +1441,22 @@ input {
 .board-label,
 .board-question {
   fill: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
 }
 
 .board-question {
   fill: var(--foreground);
   font-size: 72px;
   letter-spacing: -0.02em;
+}
+
+.timer-clock-value {
+  fill: var(--foreground);
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 
 .board-shape {
@@ -1524,9 +1644,8 @@ input {
 
 .goal-text {
   fill: var(--good);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.3em;
 }
 
 .start-text {
@@ -1552,72 +1671,138 @@ input {
   50% { opacity: 0.35; }
 }
 
-/* ---- wheel ---- */
+/* ---- skyline ---- */
 
-.wheel-a { fill: #121214; stroke: rgba(243, 236, 226, 0.3); stroke-width: 1.5; }
-.wheel-b { fill: #1f1f22; stroke: rgba(243, 236, 226, 0.3); stroke-width: 1.5; }
-.wheel-win { fill: rgba(119, 167, 91, 0.55); stroke: var(--good); stroke-width: 2; }
-.wheel-pick { fill: rgba(243, 236, 226, 0.3); stroke: var(--ink); stroke-width: 2; }
+.skyline-field {
+  fill: rgba(255, 255, 255, 0.025);
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1;
+}
 
-.wheel-text {
-  fill: var(--foreground);
-  font-weight: 700;
+.skyline-grid {
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.skyline-ground {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 2;
+}
+
+.skyline-bar {
+  fill: var(--soft);
+  stroke: #000;
+  stroke-width: 1;
+}
+
+.skyline-bar.showing,
+.skyline-bar.active {
+  fill: #fff;
+}
+
+/* Bars start at 50%; until you touch one it stays dim so you can see what is left to set. */
+.skyline-bar.untouched {
+  fill: rgba(255, 255, 255, 0.3);
+}
+
+.skyline-bar.tone-good { fill: var(--good); }
+.skyline-bar.tone-lime { fill: var(--lime); }
+.skyline-bar.tone-warn { fill: var(--warn); }
+.skyline-bar.tone-bad { fill: var(--danger); }
+
+.skyline-answer {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+.skyline-label {
+  fill: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
-.wheel-hub {
-  fill: var(--board);
-  stroke: var(--muted);
-  stroke-width: 2;
-}
-
-.wheel-rim {
-  fill: none;
-  stroke: var(--foreground);
-  stroke-width: 3;
-}
-
-.wheel-pointer {
-  fill: var(--ink);
-  stroke: var(--board);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.wheel-dark {
-  fill: var(--board);
-}
-
-.wheel-dark-ring {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-dasharray: 4 10;
-  animation: ring-pulse 1.4s ease-in-out infinite;
-}
-
-/* ---- tempo ---- */
-
-.tempo-pad {
-  fill: #121214;
-  stroke: rgba(243, 236, 226, 0.55);
-  stroke-width: 2;
-}
+/* ---- heartbeat (tempo) ---- */
 
 .tempo-pip {
   fill: rgba(243, 236, 226, 0.22);
 }
 
-.tempo-light {
-  fill: #29292c;
-  stroke: var(--ink);
-  stroke-width: 2;
+.hb-heart {
+  fill: #7d2f2a;
+  stroke: var(--danger);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.07s ease-out, fill 0.07s ease-out, filter 0.07s ease-out;
 }
 
-.tempo-light.on {
-  fill: #b9e800;
-  filter: drop-shadow(0 0 5px #b9e800);
+/* The guide beat before your first tap. */
+.hb-heart.guide {
+  fill: var(--danger);
+  transform: scale(1.09);
+  filter: drop-shadow(0 0 10px rgba(200, 87, 74, 0.75));
+}
+
+/* Lub-dub on every tap. */
+.hb-beat {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hb-thump 0.34s ease-out;
+}
+
+.hb-ripple {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hb-ripple 0.5s ease-out forwards;
+  pointer-events: none;
+}
+
+.hb-count {
+  fill: #fff;
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.hb-baseline {
+  stroke: rgba(243, 236, 226, 0.16);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+}
+
+.hb-trace {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hb-trace.you { stroke: var(--ink); }
+.hb-trace.target { stroke: var(--good); }
+
+@keyframes hb-thump {
+  0% { transform: scale(1); }
+  22% { transform: scale(1.12); }
+  42% { transform: scale(0.97); }
+  62% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes hb-ripple {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(1.45); opacity: 0; }
 }
 
 .tap-pulse {
@@ -1633,29 +1818,6 @@ input {
 @keyframes tap-pulse {
   from { transform: scale(0.96); opacity: 1; }
   to { transform: scale(1.18); opacity: 0; }
-}
-
-/* ---- unscramble ---- */
-
-.letter-tile {
-  fill: #121214;
-  stroke: rgba(243, 236, 226, 0.55);
-  stroke-width: 1.5;
-}
-
-.letter-tile.ok {
-  fill: rgba(119, 167, 91, 0.3);
-  stroke: var(--good);
-}
-
-.letter-tile.bad {
-  fill: rgba(200, 87, 74, 0.22);
-  stroke: var(--danger);
-}
-
-.letter-text {
-  fill: var(--foreground);
-  font-weight: 700;
 }
 
 /* ---- sweet spot ---- */
@@ -1684,9 +1846,8 @@ input {
 /* ---- color match ---- */
 
 .swatch-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.2em;
 }
 
 .swatch-hex {
@@ -1715,30 +1876,97 @@ input {
   stroke-width: 1;
 }
 
-/* ---- landing ---- */
+/* ---- ricochet ---- */
 
-.wall-line {
-  stroke: rgba(243, 236, 226, 0.25);
-  stroke-width: 3;
-}
-
-.floor-line {
-  stroke: var(--foreground);
-  stroke-width: 4;
-}
-
-.ball {
-  fill: var(--foreground);
-  stroke: var(--ink);
-  stroke-width: 3;
-}
-
-.ball.ghost {
-  fill: none;
-  stroke: var(--muted);
+.ricochet-arena {
+  fill: rgba(255, 255, 255, 0.025);
+  stroke: rgba(255, 255, 255, 0.5);
   stroke-width: 2;
-  stroke-dasharray: 3 4;
-  opacity: 0.7;
+}
+
+.ricochet-wall {
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: butt;
+}
+
+.ricochet-target {
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 6;
+  stroke-linecap: butt;
+}
+
+.ricochet-target-core {
+  stroke: var(--good);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ricochet-launcher {
+  fill: #000;
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 2;
+}
+
+.ricochet-ball {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1;
+}
+
+.ricochet-aim {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.ricochet-stub {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 2;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.ricochet-impact {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.ricochet-path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* The answer: a shot that goes straight through the target. */
+.ricochet-ideal {
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.ricochet-miss {
+  stroke: var(--danger);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
 }
 
 /* ---- result: the board shows the answer; one box up top holds score + detail, Done sits below ---- */
@@ -1766,34 +1994,40 @@ input {
   left: 16px;
   right: 16px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(0, 0, 0, 0.88);
+  border: 1px solid rgba(243, 236, 226, 0.4);
+  background: rgba(0, 0, 0, 0.9);
 }
 
 .result-panel-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
+  gap: 16px;
+  padding: 12px 14px 13px;
 }
 
 .game-result-points {
   flex: none;
   color: #fff;
-  font-size: clamp(26px, 8.6cqw, 40px);
-  font-weight: 700;
+  font-size: clamp(28px, 9cqw, 42px);
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
 
-.stage .game-result-detail {
+.result-text {
   flex: 1 1 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stage .game-result-detail {
   margin: 0;
   padding: 0;
   border: 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: rgba(255, 255, 255, 0.64);
   font-size: clamp(11px, 3cqw, 13px);
   font-weight: 500;
   line-height: 1.35;
@@ -1860,7 +2094,6 @@ input {
   fill: #8fcaff;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
 }
 
 /* ---- sonar ---- */
@@ -1995,41 +2228,11 @@ input {
 
 @media (prefers-reduced-motion: reduce) {
   .tap-pulse,
+  .hb-beat,
+  .hb-ripple,
   .head-pulse,
-  .pulse-ring,
-  .wheel-dark-ring {
+  .pulse-ring {
     animation: none;
-  }
-}
-
-@media (max-width: 420px) {
-  .game-header,
-  .game-end,
-  .game-footer {
-    padding-right: 41px;
-  }
-
-  .game-row {
-    grid-template-columns: 38px repeat(5, minmax(0, 1fr)) 38px;
-  }
-
-  .row-lock {
-    width: 38px;
-    min-width: 38px;
-  }
-
-  .game-header,
-  .game-end,
-  .game-footer {
-    padding-left: 41px;
-  }
-
-  .game-tile {
-    padding: 6px;
-  }
-
-  .row-lock {
-    font-size: 9px;
   }
 }
 
@@ -2040,11 +2243,13 @@ input {
 }
 
 /* ---- phones: give the tile grid the full screen width ----
-   Desktop spends 16px wrapper padding + 44px lock column + a 44px empty mirror
-   column on the right, which leaves ~46px tiles on a 390px phone. Here we drop
-   the mirror column, slim the lock column and trim the outer padding so tiles
-   are ~68px, then let tile names wrap onto two lines instead of truncating. */
+   Drops the mirror column and trims the outer padding so tiles are ~68px, then lets tile
+   names wrap onto two lines instead of truncating. */
 @media (max-width: 600px) {
+  :root {
+    --gap: 2px;
+  }
+
   .game-wrap {
     width: calc(100vw - 12px);
     padding: 16px 0 32px;
@@ -2059,7 +2264,7 @@ input {
 
   .game-row,
   .game-row:last-child {
-    grid-template-columns: 22px repeat(5, minmax(0, 1fr));
+    grid-template-columns: 30px repeat(5, minmax(0, 1fr));
     gap: 2px;
   }
 
@@ -2068,27 +2273,24 @@ input {
   }
 
   .row-lock {
-    width: 22px;
-    min-width: 22px;
-    font-size: 8px;
-    letter-spacing: 0;
     gap: 2px;
+    padding-right: 6px;
+    font-size: 9px;
   }
 
   .lock-icon {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
   }
 
   .game-tile {
-    padding: 4px;
+    padding: 5px;
   }
 
   .tile-name {
-    padding: 4px 2px 0 4px;
-    font-size: clamp(8px, 2.5vw, 11px); /* scales with the tile so the longest name always fits */
+    padding: 5px 1px 0 5px;
+    font-size: clamp(8px, 2.3vw, 11px); /* scales with the tile so the longest name always fits */
     letter-spacing: -0.02em;
-    text-transform: uppercase;
     line-height: 1.1;
     white-space: normal;
     overflow-wrap: break-word;
@@ -2098,9 +2300,17 @@ input {
   }
 
   .tile-score {
-    right: 4px;
+    left: 5px;
     bottom: 4px;
     font-size: 10px;
+  }
+
+  .game-tile.done .tile-score {
+    font-size: 12px;
+  }
+
+  .game-tile.done .tile-score i {
+    display: none;
   }
 
   .game-tile.finale {
@@ -2111,11 +2321,13 @@ input {
     font-size: 12px;
     -webkit-line-clamp: 1;
   }
-}
 
-@media (max-width: 370px) {
-  .tile-score {
-    font-size: 9px;
+  .footer-icon:first-child {
+    margin-left: -9px;
+  }
+
+  .footer-icon:last-child {
+    margin-right: -9px;
   }
 }
 
@@ -2137,8 +2349,8 @@ input {
 }
 .conv-count.small {
   fill: rgba(255, 255, 255, 0.6);
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* ---- hovercraft ---- */
@@ -2150,3 +2362,20 @@ input {
 .hover-dome { fill: var(--blue); }
 .hover-nose { fill: #0b0b0c; }
 .hover-puff { fill: rgba(255, 255, 255, 0.4); }
+/* ---- rings ---- */
+.rings-field { fill: rgba(255, 255, 255, 0.025); stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.5; }
+.rings-orbit { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; stroke-dasharray: 2 5; }
+.rings-ring { fill: none; stroke: #fff; stroke-linecap: butt; }
+.rings-ring-final { stroke: #f4d35e; filter: drop-shadow(0 0 5px #f4d35e) drop-shadow(0 0 12px rgba(244, 211, 94, 0.75)); }
+.rings-core { fill: rgba(255, 255, 255, 0.5); }
+.rings-ship { fill: var(--blue); }
+.rings-ship.dead { fill: var(--danger); }
+
+/* ---- orbit ---- */
+.orbit-field { fill: rgba(255, 255, 255, 0.025); stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.5; }
+.orbit-lane { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; stroke-dasharray: 2 5; }
+.orbit-planet { fill: rgba(141, 180, 216, 0.22); stroke: rgba(141, 180, 216, 0.7); stroke-width: 1.5; }
+.orbit-rock { fill: #fff; stroke: none; }
+.orbit-trail { fill: none; stroke: rgba(141, 180, 216, 0.45); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.orbit-dot { fill: var(--blue); }
+.orbit-dot.dead { fill: var(--danger); }

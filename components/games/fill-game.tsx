@@ -226,10 +226,10 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
         <g>
           <line x1="24" y1={levelY(glass.cum, glass.target)} x2="336" y2={levelY(glass.cum, glass.target)} className="board-dashed" />
           <text x="336" y={levelY(glass.cum, glass.target) - 6} textAnchor="end" className="board-label" fontSize="12">
-            TARGET {Math.round(glass.target * 100)}%
+            Target {Math.round(glass.target * 100)}%
           </text>
           <text x="24" y={surfaceY - 8} textAnchor="start" className="fill-you-label" fontSize="12">
-            YOU {Math.round(result.vol * 100)}%
+            You {Math.round(result.vol * 100)}%
           </text>
         </g>
       )}

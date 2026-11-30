@@ -99,6 +99,15 @@ export default function PizzaGame({ difficulty, seed, maxPoints, onComplete }: G
         y2={polar(slice).y}
         className="pizza-cut"
       />
+      {!result && (
+        <line
+          x1={CENTER.x}
+          y1={CENTER.y}
+          x2={polar(puzzle.start).x}
+          y2={polar(puzzle.start).y}
+          className="pizza-start-line"
+        />
+      )}
       {result && (
         <>
           <line
@@ -109,7 +118,7 @@ export default function PizzaGame({ difficulty, seed, maxPoints, onComplete }: G
             className="pizza-target-line"
           />
           <text x="180" y="326" textAnchor="middle" className="board-label" fontSize="13">
-            TARGET {puzzle.target}°
+            Target {puzzle.target}°
           </text>
         </>
       )}

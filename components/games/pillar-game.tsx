@@ -212,8 +212,8 @@ export default function PillarGame({ difficulty, maxPoints, onComplete }: GamePr
 
   const board = (
     <GameBoard label="Pillar" onPointerDown={phase === "done" ? undefined : act}>
-      <text x="30" y="24" className="board-hud">HEIGHT {height}/{MAX_DROPS}</text>
-      <text x="330" y="24" textAnchor="end" className="board-hud">WIDTH {top.width.toFixed(2)}/{START_WIDTH}</text>
+      <text x="30" y="24" className="board-hud">Height {height}/{MAX_DROPS}</text>
+      <text x="330" y="24" textAnchor="end" className="board-hud">Width {top.width.toFixed(2)}/{START_WIDTH}</text>
 
       <rect x={FIELD_X} y={FIELD_Y} width={FIELD_WIDTH * UNIT} height={MAX_DROPS * UNIT} className="pillar-lane" />
       <line x1={FIELD_X} y1={FIELD_Y} x2={laneRight} y2={FIELD_Y} className="pillar-goal" />
@@ -271,7 +271,7 @@ export default function PillarGame({ difficulty, maxPoints, onComplete }: GamePr
       )}
 
       {phase === "ready" && (
-        <text x="180" y={FIELD_Y + nextRow * UNIT + UNIT / 2 + 4} className="pillar-hint">TAP TO START</text>
+        <text x="180" y={FIELD_Y + nextRow * UNIT + UNIT / 2 + 4} className="pillar-hint">Tap to start</text>
       )}
     </GameBoard>
   );

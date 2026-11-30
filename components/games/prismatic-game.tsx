@@ -249,8 +249,8 @@ export default function PrismaticGame({ difficulty, seed, maxPoints, onComplete 
 
   const board = (
     <GameBoard label="Prismatic">
-      <text x="30" y="24" className="board-hud">MOVES {rotations}</text>
-      <text x="330" y="24" textAnchor="end" className="board-hud">PAR {par}</text>
+      <text x="30" y="24" className="board-hud">Moves {rotations}</text>
+      <text x="330" y="24" textAnchor="end" className="board-hud">Par {par}</text>
 
       {Array.from({ length: size * size }, (_, index) => {
         const x = index % size;

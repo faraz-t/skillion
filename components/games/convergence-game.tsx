@@ -181,7 +181,7 @@ export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: G
       </g>
       {s.crashed && <circle cx={SHIP_X} cy={s.y} r="12" className="conv-boom" />}
 
-      {phase === "ready" && <text x={W / 2} y={CY + 56} className="conv-count small">TAP OR HOLD TO START</text>}
+      {phase === "ready" && <text x={W / 2} y={CY + 56} className="conv-count small">Tap or hold to start</text>}
       {counting && <text x={W / 2} y={CY + 22} className="conv-count">{countNumber}</text>}
     </GameBoard>
   );

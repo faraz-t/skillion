@@ -125,7 +125,7 @@ export default function MiddleGame({ difficulty, seed, maxPoints, onComplete }: 
           if (!marker) return;
           const error = Math.hypot(marker.x - center.x, marker.y - center.y);
           setResult({
-            accuracy: accuracyFromError(error, 26 - difficulty * 3),
+            accuracy: accuracyFromError(error, 44 - difficulty * 4),
             detail: `Your mark was ${(error / 3.6).toFixed(1)}% of the board off the true center of gravity.`,
           });
         }}

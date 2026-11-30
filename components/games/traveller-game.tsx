@@ -10,51 +10,96 @@ type Cell = { r: number; c: number };
 
 const GRID = 20;
 const CELL = 360 / GRID;
-const center = (cell: Cell): Point => ({
-  x: (cell.c + 0.5) * CELL,
-  y: (cell.r + 0.5) * CELL,
-});
+const CORNER_INSET = 0.1;
+const corners = (cell: Cell): Point[] => {
+  const x = cell.c * CELL;
+  const y = cell.r * CELL;
+  return [
+    { x: x + CORNER_INSET, y: y + CORNER_INSET },
+    { x: x + CELL - CORNER_INSET, y: y + CORNER_INSET },
+    { x: x + CORNER_INSET, y: y + CELL - CORNER_INSET },
+    { x: x + CELL - CORNER_INSET, y: y + CELL - CORNER_INSET },
+  ];
+};
 
 const key = (cell: Cell) => `${cell.r},${cell.c}`;
 
-function optimalOpenTour(points: Point[]): Point[] {
-  const n = points.length;
-  if (n < 2) return points;
-  const size = 1 << n;
-  const dp = Array.from({ length: size }, () => Array(n).fill(Infinity));
-  const parent = Array.from({ length: size }, () => Array(n).fill(-1));
+function optimalOpenTour(cells: Cell[]): Point[] {
+  const n = cells.length;
+  if (n < 2) return cells.flatMap(corners);
+  const choices = cells.map(corners);
+  const cornerCount = n * 4;
+  const distances = new Float64Array(cornerCount * cornerCount);
+  const pointAt = (index: number) => choices[Math.floor(index / 4)][index % 4];
+  for (let from = 0; from < cornerCount; from += 1) {
+    const a = pointAt(from);
+    for (let to = 0; to < cornerCount; to += 1) {
+      const b = pointAt(to);
+      distances[from * cornerCount + to] = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  }
 
-  for (let i = 0; i < n; i += 1) dp[1 << i][i] = 0;
+  const size = 1 << n;
+  const stateCount = size * n * 4;
+  const dp = new Float64Array(stateCount).fill(Infinity);
+  const parent = new Int16Array(stateCount).fill(-1);
+  const stateIndex = (mask: number, tile: number, corner: number) =>
+    (mask * n + tile) * 4 + corner;
+
+  for (let tile = 0; tile < n; tile += 1) {
+    for (let corner = 0; corner < 4; corner += 1) {
+      dp[stateIndex(1 << tile, tile, corner)] = 0;
+    }
+  }
   for (let mask = 1; mask < size; mask += 1) {
     for (let last = 0; last < n; last += 1) {
-      if (!((mask >> last) & 1) || !Number.isFinite(dp[mask][last])) continue;
-      for (let next = 0; next < n; next += 1) {
-        if ((mask >> next) & 1) continue;
-        const distance =
-          dp[mask][last] +
-          Math.hypot(points[next].x - points[last].x, points[next].y - points[last].y);
-        const nextMask = mask | (1 << next);
-        if (distance < dp[nextMask][next]) {
-          dp[nextMask][next] = distance;
-          parent[nextMask][next] = last;
+      if (!((mask >> last) & 1)) continue;
+      for (let lastCorner = 0; lastCorner < 4; lastCorner += 1) {
+        const currentState = stateIndex(mask, last, lastCorner);
+        const currentDistance = dp[currentState];
+        if (!Number.isFinite(currentDistance)) continue;
+        const from = last * 4 + lastCorner;
+        for (let next = 0; next < n; next += 1) {
+          if ((mask >> next) & 1) continue;
+          const nextMask = mask | (1 << next);
+          for (let nextCorner = 0; nextCorner < 4; nextCorner += 1) {
+            const nextState = stateIndex(nextMask, next, nextCorner);
+            const distance = currentDistance + distances[from * cornerCount + next * 4 + nextCorner];
+            if (distance < dp[nextState]) {
+              dp[nextState] = distance;
+              parent[nextState] = last * 4 + lastCorner;
+            }
+          }
         }
       }
     }
   }
 
-  let last = 0;
-  for (let i = 1; i < n; i += 1) {
-    if (dp[size - 1][i] < dp[size - 1][last]) last = i;
+  let last = -1;
+  let lastCorner = -1;
+  let best = Infinity;
+  for (let tile = 0; tile < n; tile += 1) {
+    for (let corner = 0; corner < 4; corner += 1) {
+      const distance = dp[stateIndex(size - 1, tile, corner)];
+      if (distance < best) {
+        best = distance;
+        last = tile;
+        lastCorner = corner;
+      }
+    }
   }
-  const reverse: number[] = [];
+
+  const reverse: Point[] = [];
   let mask = size - 1;
-  while (last !== -1) {
-    reverse.push(last);
-    const previous = parent[mask][last];
+  while (last !== -1 && lastCorner !== -1) {
+    reverse.push(choices[last][lastCorner]);
+    const previous = parent[stateIndex(mask, last, lastCorner)];
     mask ^= 1 << last;
-    last = previous;
+    if (previous < 0) break;
+    last = Math.floor(previous / 4);
+    lastCorner = previous % 4;
   }
-  return reverse.reverse().map((index) => points[index]);
+  return reverse.reverse();
 }
 
 function pathLength(path: Point[]) {
@@ -80,11 +125,11 @@ export default function TravellerGame({ difficulty, seed, maxPoints, onComplete 
       used.add(key(cell));
       cells.push(cell);
     }
-    const points = cells.map(center);
+    const optimal = optimalOpenTour(cells);
     return {
       cells,
-      optimal: optimalOpenTour(points),
-      optimalLength: pathLength(optimalOpenTour(points)),
+      optimal,
+      optimalLength: pathLength(optimal),
     };
   }, [seed, difficulty]);
 
@@ -233,8 +278,8 @@ export default function TravellerGame({ difficulty, seed, maxPoints, onComplete 
           className="primary-button"
           disabled={!complete}
           onClick={() => {
-            const ratio = layout.optimalLength / Math.max(strokeLength, layout.optimalLength);
-            const accuracy = accuracyFromError(1 - ratio, 0.14);
+            const lengthDifference = Math.abs(strokeLength - layout.optimalLength);
+            const accuracy = accuracyFromError(lengthDifference, 150);
             setResult({
               accuracy,
               detail: `Your route was ${strokeLength.toFixed(0)} px. The computer's route was ${layout.optimalLength.toFixed(0)} px.`,

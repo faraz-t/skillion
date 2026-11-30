@@ -1,0 +1,279 @@
+"use client";
+
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { makeRng } from "@/lib/skillion";
+import { clamp, GameBoard } from "./game-board";
+import { GameResult } from "./game-result";
+import type { GameProps, Outcome } from "./types";
+
+/**
+ * ORBIT — your dot circles a planet. Tap to flip between the inner and outer ring.
+ *
+ * Debris drifts in from the edge of the board on both rings, spiralling slowly towards the
+ * planet, so every rock crosses the outer ring and then the inner one. The dot keeps the same
+ * ground speed on either ring, which means it sweeps round faster on the inner ring; switching
+ * rings is how you dodge. Score = time survived.
+ */
+
+const CX = 180;
+const CY = 180;
+const VIEW_R = 180; // everything is clipped to the board circle
+const PLANET_R = 26;
+const INNER_R = 68;
+const OUTER_R = 122;
+const DOT_R = 4.5;
+const DOT_SPEED = 112; // px/s along the ring, same on both rings
+const SWITCH_SPEED = 430; // px/s while hopping between rings
+const SPAWN_R = 208; // debris is born just outside the board
+const COUNTDOWN = 1.2;
+const FULL_SCORE_TIME = 40; // surviving this long is full marks
+
+const TAU = Math.PI * 2;
+
+export type Rock = {
+  r: number; // distance from the planet
+  a: number; // angle around the planet
+  vr: number; // inward speed (px/s)
+  va: number; // spiral speed (rad/s)
+  size: number;
+  spin: number;
+  rot: number;
+  shape: string; // SVG polygon points around (0,0)
+};
+
+export type OrbitSim = {
+  t: number; // seconds of play (after the countdown)
+  clock: number; // seconds since begin (includes countdown)
+  angle: number; // the dot, clockwise (SVG angles grow clockwise)
+  radius: number; // current radius, between the two rings while hopping
+  target: number; // ring radius the dot is heading to
+  rocks: Rock[];
+  nextSpawn: number;
+  trail: Array<{ x: number; y: number }>;
+  dead: boolean;
+};
+
+export function createOrbitSim(): OrbitSim {
+  return {
+    t: 0,
+    clock: 0,
+    angle: -Math.PI / 2,
+    radius: OUTER_R,
+    target: OUTER_R,
+    rocks: [],
+    nextSpawn: 0.15,
+    trail: [],
+    dead: false,
+  };
+}
+
+const rockSpeed = (t: number, difficulty: number) => Math.min(92, 34 + difficulty * 5 + t * 0.95);
+const spawnGap = (t: number, difficulty: number) => Math.max(0.28, 0.98 - difficulty * 0.06 - t * 0.0135);
+
+function makeShape(size: number, rng: () => number) {
+  const points = 7;
+  return Array.from({ length: points }, (_, i) => {
+    const a = (i / points) * TAU;
+    const d = size * (0.7 + rng() * 0.45);
+    return `${(Math.cos(a) * d).toFixed(1)},${(Math.sin(a) * d).toFixed(1)}`;
+  }).join(" ");
+}
+
+function spawnRock(s: OrbitSim, rng: () => number, difficulty: number) {
+  const vr = rockSpeed(s.t, difficulty) * (0.85 + rng() * 0.35);
+  const va = (rng() - 0.5) * 0.5;
+  const size = 4.5 + rng() * 3.5;
+  let a = rng() * TAU;
+  // Half the rocks are thrown at where the dot is going to be, so sitting still never works.
+  const aimChance = Math.min(0.65, 0.4 + s.t * 0.005 + difficulty * 0.02);
+  if (rng() < aimChance) {
+    const ring = rng() < 0.5 ? INNER_R : OUTER_R;
+    const arrive = (SPAWN_R - ring) / vr;
+    const dotSpeed = DOT_SPEED / s.target;
+    const there = s.angle + dotSpeed * arrive;
+    a = there - va * arrive + (rng() - 0.5) * 0.9;
+  }
+  s.rocks.push({
+    r: SPAWN_R,
+    a,
+    vr,
+    va,
+    size,
+    spin: (rng() - 0.5) * 3,
+    rot: rng() * 360,
+    shape: makeShape(size, rng),
+  });
+}
+
+/** Advance the simulation by dt seconds. `flip` is true on the frame the player tapped. */
+export function stepOrbit(s: OrbitSim, dt: number, rng: () => number, difficulty: number, flip: boolean) {
+  s.clock += dt;
+  const live = s.clock >= COUNTDOWN;
+  if (live) s.t += dt;
+
+  s.nextSpawn -= dt;
+  while (s.nextSpawn <= 0) {
+    spawnRock(s, rng, difficulty);
+    s.nextSpawn += spawnGap(s.t, difficulty) * (0.75 + rng() * 0.5);
+  }
+
+  if (live) {
+    if (flip) s.target = s.target === OUTER_R ? INNER_R : OUTER_R;
+    const move = SWITCH_SPEED * dt;
+    s.radius += clamp(s.target - s.radius, -move, move);
+    s.angle = (s.angle + (DOT_SPEED / s.radius) * dt) % TAU;
+  }
+
+  for (const rock of s.rocks) {
+    rock.r -= rock.vr * dt;
+    rock.a += rock.va * dt;
+    rock.rot += rock.spin * 57.3 * dt;
+  }
+  s.rocks = s.rocks.filter((rock) => rock.r > PLANET_R + 1);
+
+  const dx = Math.cos(s.angle) * s.radius;
+  const dy = Math.sin(s.angle) * s.radius;
+  s.trail.push({ x: CX + dx, y: CY + dy });
+  if (s.trail.length > 16) s.trail.shift();
+
+  if (!live) return;
+  for (const rock of s.rocks) {
+    const rx = Math.cos(rock.a) * rock.r;
+    const ry = Math.sin(rock.a) * rock.r;
+    const hit = rock.size * 0.8 + DOT_R;
+    if ((rx - dx) ** 2 + (ry - dy) ** 2 < hit * hit) {
+      s.dead = true;
+      return;
+    }
+  }
+}
+
+export default function OrbitGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
+  const rng = useMemo(() => makeRng(`${seed}:orbit:${difficulty}`), [seed, difficulty]);
+
+  const sim = useRef<OrbitSim>(createOrbitSim());
+  const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
+  const [result, setResult] = useState<Outcome | null>(null);
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const frame = useRef<number | null>(null);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const flipQueued = useRef(false);
+
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+  }, []);
+
+  // Space / arrow keys flip rings too.
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      if (event.code !== "Space" && event.code !== "ArrowUp" && event.code !== "ArrowDown") return;
+      event.preventDefault();
+      if (!event.repeat) flipQueued.current = true;
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, []);
+
+  const finish = (time: number, survived = false) => {
+    sim.current.dead = true;
+    setPhase("done");
+    setResult({
+      accuracy: survived ? 1 : clamp(time / FULL_SCORE_TIME, 0, 1),
+      detail: survived
+        ? `You survived ${time.toFixed(1)} seconds. The planet is safe.`
+        : `You survived ${time.toFixed(1)} seconds.`,
+    });
+  };
+
+  const begin = () => {
+    if (phaseRef.current !== "ready") return;
+    setPhase("running");
+    const s = sim.current;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.025, (now - last) / 1000);
+      last = now;
+      const flip = flipQueued.current;
+      flipQueued.current = false;
+      stepOrbit(s, dt, rng, difficulty, flip);
+      redraw();
+      if (s.dead) {
+        finish(s.t);
+        return;
+      }
+      if (s.t >= FULL_SCORE_TIME) {
+        finish(FULL_SCORE_TIME, true);
+        return;
+      }
+      frame.current = requestAnimationFrame(tick);
+    };
+    frame.current = requestAnimationFrame(tick);
+  };
+
+  const s = sim.current;
+  const counting = phase === "running" && s.clock < COUNTDOWN;
+  const countNumber = Math.max(1, Math.ceil((COUNTDOWN - s.clock) / (COUNTDOWN / 3)));
+  const px = CX + Math.cos(s.angle) * s.radius;
+  const py = CY + Math.sin(s.angle) * s.radius;
+  const trail = s.trail.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+  const board = (
+    <GameBoard
+      label="Orbit"
+      onPointerDown={phase === "done" ? undefined : () => {
+        if (phaseRef.current === "ready") begin();
+        else flipQueued.current = true;
+      }}
+    >
+      <defs>
+        <clipPath id="orbit-clip">
+          <circle cx={CX} cy={CY} r={VIEW_R} />
+        </clipPath>
+      </defs>
+      <circle cx={CX} cy={CY} r={VIEW_R} className="orbit-field" />
+      <circle cx={CX} cy={CY} r={INNER_R} className="orbit-lane" />
+      <circle cx={CX} cy={CY} r={OUTER_R} className="orbit-lane" />
+      <circle cx={CX} cy={CY} r={PLANET_R} className="orbit-planet" />
+      <g clipPath="url(#orbit-clip)">
+        {s.rocks.map((rock, i) => (
+          <polygon
+            key={i}
+            points={rock.shape}
+            className="orbit-rock"
+            transform={`translate(${(CX + Math.cos(rock.a) * rock.r).toFixed(1)} ${(CY + Math.sin(rock.a) * rock.r).toFixed(1)}) rotate(${rock.rot.toFixed(0)})`}
+          />
+        ))}
+      </g>
+      {trail && <polyline points={trail} className="orbit-trail" />}
+      <circle cx={px} cy={py} r={DOT_R} className={`orbit-dot${phase === "done" && !(result && result.accuracy >= 1) ? " dead" : ""}`} />
+      {counting && <text x={CX} y={CY + 20} className="conv-count">{countNumber}</text>}
+      {phase === "ready" && <text x={CX} y={CY + 4} className="conv-count small">Tap to start</text>}
+    </GameBoard>
+  );
+
+  if (result) {
+    return (
+      <GameResult
+        accuracy={result.accuracy}
+        maxPoints={maxPoints}
+        detail={result.detail}
+        board={board}
+        onDone={() => onComplete(result.accuracy, result.detail)}
+      />
+    );
+  }
+
+  return (
+    <div className="game-content">
+      <p className="game-prompt">
+        {phase === "running" && !counting
+          ? <><strong>{s.t.toFixed(1)}</strong> s</>
+          : <><strong>Tap</strong> to switch between the inner and outer ring. Space works too.</>}
+      </p>
+      <div className="countdown idle" aria-hidden="true" />
+      {board}
+      <button type="button" data-start hidden onClick={begin} tabIndex={-1}>Start</button>
+    </div>
+  );
+}

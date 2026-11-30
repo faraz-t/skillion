@@ -10,25 +10,25 @@ import CountGame from "./count-game";
 import EchoGame from "./echo-game";
 import FillGame from "./fill-game";
 import HovercraftGame from "./hovercraft-game";
-import LandingGame from "./landing-game";
+import RicochetGame from "./ricochet-game";
 import LuckGame from "./luck-game";
 import LazersGame from "./lazers-game";
 import MiddleGame from "./middle-game";
 import MinesGame from "./mines-game";
-import NumberLineGame from "./number-line-game";
+import OrbitGame from "./orbit-game";
+import RingsGame from "./rings-game";
 import PerimeterGame from "./perimeter-game";
 import PillarGame from "./pillar-game";
 import PrismaticGame from "./prismatic-game";
 import ReactionGame from "./reaction-game";
-import ScrambleGame from "./scramble-game";
 import SonarGame from "./sonar-game";
 import SplitGame from "./split-game";
 import SweetSpotGame from "./sweet-spot-game";
 import TempoGame from "./tempo-game";
-import TimerGame from "./timer-game";
+import StopwatchGame from "./stopwatch-game";
 import TravellerGame from "./traveller-game";
 import UnfoldGame from "./unfold-game";
-import WheelGame from "./wheel-game";
+import SkylineGame from "./skyline-game";
 
 export type AnyGameType = GameType;
 
@@ -36,17 +36,17 @@ export const GAME_COMPONENTS: Record<AnyGameType, ComponentType<GameProps>> = {
   count: CountGame,
   pizza: PizzaGame,
   split: SplitGame,
-  timer: TimerGame,
+  timer: StopwatchGame,
   middle: MiddleGame,
-  "number-line": NumberLineGame,
+  rings: RingsGame,
   mines: MinesGame,
-  wheel: WheelGame,
+  wheel: SkylineGame,
   tempo: TempoGame,
-  scramble: ScrambleGame,
+  orbit: OrbitGame,
   "sweet-spot": SweetSpotGame,
   perimeter: PerimeterGame,
   color: ColorGame,
-  landing: LandingGame,
+  landing: RicochetGame,
   lazers: LazersGame,
   traveller: TravellerGame,
   fill: FillGame,

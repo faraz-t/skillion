@@ -173,8 +173,8 @@ export default function PerimeterGame({ difficulty, seed, maxPoints, onComplete 
       {result && (
         <g>
           <line x1={rulerX(result.perimeter * scale)} y1={OWN_Y} x2={rulerX(result.perimeter * scale) + result.perimeter * scale} y2={OWN_Y} className="board-accent-line" strokeWidth="3" />
-          <text x="344" y={REF_Y - 10} textAnchor="end" className="board-label" fontSize="11">TARGET</text>
-          <text x="344" y={OWN_Y + 20} textAnchor="end" className="board-label" fontSize="11">YOUR PERIMETER</text>
+          <text x="344" y={REF_Y - 10} textAnchor="end" className="board-label" fontSize="11">Target</text>
+          <text x="344" y={OWN_Y + 20} textAnchor="end" className="board-label" fontSize="11">Your perimeter</text>
         </g>
       )}
       {stroke.length > 1 && (

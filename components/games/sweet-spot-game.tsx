@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { makeRng } from "@/lib/skillion";
 import { GameBoard } from "./game-board";
 import { GameResult } from "./game-result";
@@ -27,7 +27,7 @@ export default function SweetSpotGame({ difficulty, seed, maxPoints, onComplete 
   const centre = useMemo(() => 110 + makeRng(`${seed}:sweet:${difficulty}`)() * 140, [seed, difficulty]);
   const half = 24 - difficulty * 3; // green half-width
   const period = 2.4 - difficulty * 0.25;
-  const positionAt = (t: number) => X0 + (X1 - X0) * triangle(t / period);
+  const positionAt = useCallback((t: number) => X0 + (X1 - X0) * triangle(t / period), [period]);
 
   const [pos, setPos] = useState(X0);
   const [running, setRunning] = useState(false);
@@ -49,7 +49,8 @@ export default function SweetSpotGame({ difficulty, seed, maxPoints, onComplete 
     tick();
   };
 
-  const stop = () => {
+  const stop = useCallback(() => {
+    if (!running || result) return;
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     const x = positionAt((performance.now() - startedAt.current) / 1000);
     setPos(x);
@@ -60,7 +61,20 @@ export default function SweetSpotGame({ difficulty, seed, maxPoints, onComplete 
       accuracy: scoreAt(units),
       detail: `${zone[0].toUpperCase()}${zone.slice(1)} zone: ${Math.abs(x - centre).toFixed(0)} px from the centre.`,
     });
-  };
+  }, [running, result, centre, half, positionAt]);
+
+  useEffect(() => {
+    if (!running) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("button, input, textarea, select")) return;
+      event.preventDefault();
+      stop();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [running, stop]);
 
   const zone = (mult: number, cls: string) => (
     <rect
@@ -99,7 +113,7 @@ export default function SweetSpotGame({ difficulty, seed, maxPoints, onComplete 
 
   return (
     <div className="game-content">
-      <p className="game-prompt">Stop the dot in the <strong>green zone</strong>. Tap the board or press Stop.</p>
+      <p className="game-prompt">Stop the dot in the <strong>green zone</strong>. Tap the board or press Space.</p>
       <div className="countdown idle" aria-hidden="true" />
       {board}
       <button type="button" className="primary-button"

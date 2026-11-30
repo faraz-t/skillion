@@ -36,6 +36,19 @@ export default function ReactionGame({ difficulty, seed, maxPoints, onComplete }
   const shownAt = useRef(0);
   const timer = useRef<number | null>(null);
   const scheduleFlashRef = useRef<(index: number) => void>(() => undefined);
+  // Pointers currently held down (id -> time). Only a tap made while nothing else is touching
+  // the board counts, so smacking all nine tiles with several fingers registers just one input.
+  const downPointers = useRef<Map<number, number>>(new Map());
+
+  useEffect(() => {
+    const release = (event: PointerEvent) => { downPointers.current.delete(event.pointerId); };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, []);
 
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -44,18 +57,18 @@ export default function ReactionGame({ difficulty, seed, maxPoints, onComplete }
   const finish = useCallback((reactionTimes: number[]) => {
     const average = reactionTimes.reduce((sum, time) => sum + time, 0) / reactionTimes.length;
     let accuracy: number;
-    if (average <= 300) {
+    if (average <= 350) {
       accuracy = 1;
-    } else if (average <= 450) {
-      const progress = (average - 300) / 150;
+    } else if (average <= 500) {
+      const progress = (average - 350) / 150;
       const smooth = progress * progress * (3 - 2 * progress);
       accuracy = 1 - 0.5 * smooth;
-    } else if (average <= 700) {
-      const progress = (average - 450) / 250;
+    } else if (average <= 750) {
+      const progress = (average - 500) / 250;
       const smooth = progress * progress * (3 - 2 * progress);
       accuracy = 0.5 - 0.25 * smooth;
-    } else if (average <= 1500) {
-      const progress = (average - 700) / 800;
+    } else if (average <= 1550) {
+      const progress = (average - 750) / 800;
       const smooth = progress * progress * (3 - 2 * progress);
       accuracy = 0.25 * (1 - smooth);
     } else {
@@ -76,14 +89,14 @@ export default function ReactionGame({ difficulty, seed, maxPoints, onComplete }
       shownAt.current = performance.now();
       setActive(sequence[index]);
       timer.current = window.setTimeout(() => {
-        timesRef.current = [...timesRef.current, 1500];
+        timesRef.current = [...timesRef.current, 1550];
         setTimes(timesRef.current);
         setActive(null);
         const next = index + 1;
         setTrial(next);
         if (next >= FLASHES) finish(timesRef.current);
         else scheduleFlashRef.current(next);
-      }, 1500);
+      }, 1550);
     }, setup.delays[index]);
   }, [finish, sequence, setup.delays]);
 
@@ -125,6 +138,13 @@ export default function ReactionGame({ difficulty, seed, maxPoints, onComplete }
   };
 
   const hitTile = (event: React.PointerEvent<SVGSVGElement>) => {
+    const now = performance.now();
+    const held = downPointers.current;
+    // Forget pointers that never reported a release (safety net), then note this one.
+    held.forEach((time, id) => { if (now - time > 1500) held.delete(id); });
+    const alone = held.size === 0;
+    held.set(event.pointerId, now);
+    if (!alone) return; // another finger is already down: this is a multi-touch smash
     if (phase !== "running" || active === null) return;
     const point = boardPoint(event.currentTarget, event);
     const column = clamp(Math.floor(point.x / TILE_SIZE), 0, 2);

@@ -6,6 +6,21 @@ import { GameBoard } from "./game-board";
 import { GameResult } from "./game-result";
 import type { GameProps, Outcome } from "./types";
 
+// A heart, centred on (0,0), about 130 wide.
+const HEART = "M0,62 C-88,0 -78,-62 -38,-62 C-18,-62 -4,-50 0,-38 C4,-50 18,-62 38,-62 C78,-62 88,0 0,62 Z";
+
+/** One ECG beat (P wave, QRS spike, T wave) centred on cx, as polyline points along baseline y. */
+const BEAT: Array<[number, number]> = [[-9, 0], [-6, -3], [-4, 0], [-2.5, 3], [0, -28], [2.5, 10], [4, 0], [7, -4], [9, 0]];
+
+/** A flatline from x0 to x1 with a beat at each x in `beats` (must be ascending). */
+function ecgPath(beats: number[], y: number, x0: number, x1: number) {
+  let d = `M${x0},${y}`;
+  for (const cx of beats) {
+    for (const [dx, dy] of BEAT) d += ` L${(cx + dx).toFixed(1)},${(y + dy).toFixed(1)}`;
+  }
+  return `${d} L${x1},${y}`;
+}
+
 export default function TempoGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
   const target = useMemo(() => {
     const rng = makeRng(`${seed}:tempo:${difficulty}`);
@@ -28,12 +43,15 @@ export default function TempoGame({ difficulty, seed, maxPoints, onComplete }: G
 
   const [taps, setTaps] = useState<number[]>([]);
   const [lightOn, setLightOn] = useState(false);
+  const [started, setStarted] = useState(false);
   const [result, setResult] = useState<(Outcome & { times: number[] }) | null>(null);
   const tapsRef = useRef<number[]>([]);
   const finished = useRef(false);
 
   const tap = useCallback(() => {
     if (finished.current) return;
+    setStarted(true);
+    setLightOn(false);
     const next = [...tapsRef.current, performance.now()];
     tapsRef.current = next;
     setTaps(next);
@@ -44,7 +62,7 @@ export default function TempoGame({ difficulty, seed, maxPoints, onComplete }: G
     setResult({
       times: next.map((t) => (t - next[0]) / 1000),
       accuracy: accuracyFromError(Math.abs(rate - target) / target, 0.3 - difficulty * 0.04),
-      detail: `You averaged ${rate.toFixed(2)} taps per second. The target was ${target.toFixed(1)}.`,
+      detail: `Your heart averaged ${rate.toFixed(2)} beats per second. The target was ${target.toFixed(1)}.`,
     });
   }, [need, target, difficulty]);
 
@@ -59,7 +77,7 @@ export default function TempoGame({ difficulty, seed, maxPoints, onComplete }: G
   }, [tap]);
 
   useEffect(() => {
-    if (result) return;
+    if (result || started) return;
     let offTimer: number | null = null;
     const interval = window.setInterval(() => {
       setLightOn(true);
@@ -70,7 +88,7 @@ export default function TempoGame({ difficulty, seed, maxPoints, onComplete }: G
       window.clearInterval(interval);
       if (offTimer !== null) window.clearTimeout(offTimer);
     };
-  }, [result]);
+  }, [result, started]);
 
   const ring = (i: number) => {
     const a = (i / need) * Math.PI * 2 - Math.PI / 2;
@@ -79,34 +97,35 @@ export default function TempoGame({ difficulty, seed, maxPoints, onComplete }: G
 
   let board;
   if (result) {
-    // Timeline: ideal beat (grey) vs. your taps (orange).
+    // Two ECG strips on a shared timeline: the target heartbeat (green) vs. yours (white).
     const idealSpan = (need - 1) / target;
     const span = Math.max(idealSpan, result.times[result.times.length - 1]);
     const x = (t: number) => 30 + (t / span) * 300;
     board = (
-      <GameBoard label="Tempo">
-        <text x="30" y="108" className="board-label" fontSize="13">TARGET BEAT · {target.toFixed(1)}/s</text>
-        <line x1="30" y1="135" x2="330" y2="135" className="board-guide-line" />
-        {Array.from({ length: need }, (_, i) => (
-          <line key={i} x1={x(i / target)} y1="120" x2={x(i / target)} y2="150" className="board-answer-line" />
-        ))}
-        <text x="30" y="228" className="board-label" fontSize="13">YOUR TAPS</text>
-        <line x1="30" y1="255" x2="330" y2="255" className="board-guide-line" />
-        {result.times.map((t, i) => (
-          <line key={i} x1={x(t)} y1="240" x2={x(t)} y2="270" className="board-accent-line" />
-        ))}
+      <GameBoard label="Heartbeat">
+        <text x="30" y="98" className="board-label" fontSize="13">Target heartbeat: {target.toFixed(1)}/s</text>
+        <path d={ecgPath(Array.from({ length: need }, (_, i) => x(i / target)), 140, 30, 330)} className="hb-trace target" />
+        <text x="30" y="218" className="board-label" fontSize="13">Your heartbeat</text>
+        <path d={ecgPath(result.times.map(x), 260, 30, 330)} className="hb-trace you" />
       </GameBoard>
     );
   } else {
+    // The trace fills in left to right, one beat per tap.
+    const slot = (i: number) => 40 + (i * 280) / (need - 1);
     board = (
-      <GameBoard label="Tempo" onPointerDown={() => tap()}>
-        <circle cx="330" cy="30" r="7" className={lightOn ? "tempo-light on" : "tempo-light"} />
+      <GameBoard label="Heartbeat" onPointerDown={() => tap()}>
+        <g transform="translate(180 158)">
+          {taps.length > 0 && <path key={`ripple-${taps.length}`} d={HEART} className="hb-ripple" />}
+          <g key={taps.length} className={taps.length > 0 ? "hb-beat" : undefined}>
+            <path d={HEART} className={lightOn ? "hb-heart guide" : "hb-heart"} />
+          </g>
+          <text x="0" y="14" textAnchor="middle" className="hb-count">{taps.length === 0 ? "TAP" : `${taps.length}/${need}`}</text>
+        </g>
+        <line x1="30" y1="290" x2="330" y2="290" className="hb-baseline" />
         {Array.from({ length: need }, (_, i) => (
-          <circle key={i} cx={ring(i).x} cy={ring(i).y} r="5" className={i < taps.length ? "board-accent-dot" : "tempo-pip"} />
+          i >= taps.length && <circle key={i} cx={slot(i)} cy="290" r="2.5" className="tempo-pip" />
         ))}
-        <circle cx="180" cy="180" r="92" className="tempo-pad" />
-        {taps.length > 0 && <circle key={taps.length} cx="180" cy="180" r="92" className="tap-pulse" />}
-        <text x="180" y="204" textAnchor="middle" className="board-question" fontSize="52">{taps.length === 0 ? "TAP" : `${taps.length}/${need}`}</text>
+        {taps.length > 0 && <path d={ecgPath(taps.map((_, i) => slot(i)), 290, 30, slot(taps.length - 1) + 14)} className="hb-trace you" />}
       </GameBoard>
     );
   }
@@ -126,7 +145,7 @@ export default function TempoGame({ difficulty, seed, maxPoints, onComplete }: G
   return (
     <div className="game-content">
       <p className="game-prompt">
-        Tap the circle at <strong>{target.toFixed(1)} taps per second</strong>. Use the flashing light as a guide: it flashes once per second.
+        Tap the heart at <strong>{target.toFixed(1)} beats per second</strong>.{started ? " Keep the pace on your own." : " Use the pulsing heart as a guide: it beats once per second."}
       </p>
       <div className="countdown idle" aria-hidden="true" />
       {board}

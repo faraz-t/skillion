@@ -11,7 +11,7 @@ const CRAFT_R = 8;
 const DOT_R = 6;
 const GRAVITY = 760;
 const JUMP = 270; // upward speed of a tap, flappy-bird style
-const TIME = 16; // seconds of flying
+const TIME = 10; // seconds of flying
 const COUNTDOWN = 1.65;
 
 type Pulse = { x: number; y: number; t: number };
@@ -182,7 +182,7 @@ export default function HovercraftGame({ difficulty, seed, maxPoints, onComplete
       </g>
 
       {counting && <text x={BOX.x0 + (BOX.x1 - BOX.x0) / 2} y={206} className="conv-count">{countNumber}</text>}
-      {phase === "ready" && <text x={180} y={186} className="conv-count small">TAP TO START</text>}
+      {phase === "ready" && <text x={180} y={186} className="conv-count small">Tap to start</text>}
     </GameBoard>
   );
 
