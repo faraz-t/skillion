@@ -25,8 +25,9 @@ const DT = 1 / 240; // physics step (the same one is used to plan and to play ba
 const MAX_TIME = 14; // seconds before a ball that never reaches the floor is called
 const MAX_BOUNCES = 40;
 const SWEEP = 720; // aim angles tried when checking a puzzle is solvable
-const OBSTACLES = [2, 3, 3, 4, 4];
+const OBSTACLES = [2, 2, 3, 3, 3];
 const MIN_BOUNCES = [1, 1, 2, 2, 2]; // fewest bounces any winning shot may need
+const SCORE_TOLERANCE = [36, 39, 42, 45, 48];
 
 type Wall = { a: Point; b: Point; box?: { x0: number; y0: number; x1: number; y1: number } };
 type Puzzle = {
@@ -243,7 +244,7 @@ function makePuzzle(seed: string, difficulty: number): Puzzle {
 
 export default function RicochetGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
   const puzzle = useMemo(() => makePuzzle(seed, difficulty), [seed, difficulty]);
-  const stub = Math.max(10, 48 - difficulty * 9); // physics steps of the bounce the guide gives away
+  const stub = 48;
 
   const [angle, setAngle] = useState<number | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
@@ -297,7 +298,7 @@ export default function RicochetGame({ difficulty, seed, maxPoints, onComplete }
       if (!shot.landed) detail = `The ball never reached the ground, ${error.toFixed(0)} px from the target.`;
       else if (error <= TARGET_HALF) detail = `On target! You landed ${error.toFixed(0)} px from the centre.`;
       else detail = `You landed ${error.toFixed(0)} px from the target's centre.`;
-      setResult({ accuracy: accuracyFromError(error, 36 - difficulty * 3), detail, shot });
+      setResult({ accuracy: accuracyFromError(error, SCORE_TOLERANCE[difficulty] ?? SCORE_TOLERANCE[0]), detail, shot });
     };
     setFlight({ shot, step: 0 });
     frame.current = requestAnimationFrame(tick);
