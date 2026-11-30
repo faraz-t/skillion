@@ -53,14 +53,13 @@ function PatchNotes() {
         Version 0.2 <time>Nov 30, 2026</time>
       </h3>
       <ul>
-        <li>New minigames added: Skyline, Ricochet, Orbit, and Aperture.</li>
-        <li>Removed minigames: The Wheel, Number Line, Unscramble, and Crash Landing.</li>
+        <li>New minigames added: <strong>Skyline, Ricochet, Orbit, and Aperture.</strong></li>
+        <li>Removed minigames: <strong>The Wheel, Number Line, Unscramble, and Crash Landing.</strong></li>
         <li><strong>Pizza:</strong> Now shows size of initial slice.</li>
         <li><strong>Tempo:</strong> Renamed to <strong>Heartbeat</strong> and redesigned.</li>
-        <li><strong>Hovercraft:</strong> Made more difficult by decreasing max time.</li>
-        <li><strong>Stopwatch:</strong> Reworked to be less boring (4x more stopwatches), but also made the scoring system easier.</li>
-        <li><strong>Gravity:</strong> Made the scoring system more lenient.</li>
+        <li><strong>Stopwatch:</strong> Reworked to be less boring (4x more stopwatches!).</li>
         <li><strong>Traveller:</strong> Made more difficult by optimizing the computer&apos;s path.</li>
+        <li>Nerfed/buffed various games.</li>
         <li>Added space-bar control to various games.</li>
         <li>Changed final row unlock from 900k to 800k.</li>
         <li>Added a vertical score indicator beside the row locks.</li>
