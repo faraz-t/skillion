@@ -10,6 +10,7 @@ import type { GameProps, Outcome, Point } from "./types";
 const BOX = { min: 48, max: 312 };
 const SAFE_MARGIN = 22;
 const SAFE_BOX = { min: BOX.min + SAFE_MARGIN, max: BOX.max - SAFE_MARGIN };
+const LASERS_PER_ROW = [3, 3, 4, 4, 5];
 
 type Laser = {
   position: Point;
@@ -64,7 +65,7 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
   const maxSurvival = 18 - difficulty * 1.5;
   const setup = useMemo(() => {
     const rng = makeRng(`${seed}:lazers:${difficulty}`);
-    const count = 3 + difficulty + Math.floor(rng() * 2);
+    const count = LASERS_PER_ROW[difficulty] ?? LASERS_PER_ROW[0];
     const arrows: Arrow[] = [];
 
     for (let i = 0; i < count; i += 1) {
