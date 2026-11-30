@@ -18,14 +18,8 @@ export default function SonarGame({ difficulty, seed, maxPoints, onComplete }: G
 
   const setup = useMemo(() => {
     const rng = makeRng(`${seed}:sonar:${difficulty}`);
-    const gauss = () => {
-      const u = Math.max(1e-6, rng());
-      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
-    };
     return {
       target: { x: 40 + rng() * (SIZE - 80), y: 40 + rng() * (SIZE - 80) },
-      noise: Array.from({ length: PINGS }, gauss),
-      sigma: 0.04 + difficulty * 0.012,
     };
   }, [seed, difficulty]);
 
@@ -51,7 +45,7 @@ export default function SonarGame({ difficulty, seed, maxPoints, onComplete }: G
     const index = pingsRef.current.length;
     if (index >= PINGS) return;
     const distance = Math.hypot(point.x - setup.target.x, point.y - setup.target.y);
-    const echo = Math.max(5, distance * (1 + setup.sigma * setup.noise[index]));
+    const echo = distance;
     const ping: Ping = { ...point, echo, t0: performance.now() };
     pingsRef.current = [...pingsRef.current, ping];
     setPings(pingsRef.current);
@@ -72,7 +66,7 @@ export default function SonarGame({ difficulty, seed, maxPoints, onComplete }: G
   const lockIn = () => {
     if (!guess) return;
     const miss = Math.hypot(guess.x - setup.target.x, guess.y - setup.target.y);
-    const accuracy = accuracyFromError(miss, 40 - difficulty * 3);
+    const accuracy = accuracyFromError(miss, 36 - difficulty * 3);
     setResult({
       accuracy,
       detail: `Your guess was ${miss.toFixed(0)} px from the target.`,
