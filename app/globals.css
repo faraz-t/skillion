@@ -1555,6 +1555,62 @@ input {
   fill: var(--foreground);
 }
 
+.lazers-pen-toggle {
+  position: absolute;
+  z-index: 6;
+  top: 77.5%;
+  right: 13.33%;
+  display: flex;
+  place-items: center;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+  min-width: 22cqw;
+  height: 8cqw;
+  margin: 0;
+  padding: 0 2cqw;
+  border: 1px solid rgba(243, 236, 226, 0.6);
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font-size: 3.2cqw;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.lazers-pen-toggle[aria-pressed="true"] {
+  border-color: #42aaff;
+  color: #42aaff;
+}
+
+.lazers-pen-toggle:hover,
+.lazers-pen-toggle:focus-visible {
+  border-color: #42aaff;
+  outline: 1px solid #42aaff;
+  outline-offset: 2px;
+}
+
+.lazers-pen-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.lazers-pen-stroke {
+  fill: none;
+  stroke: #42aaff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
 .traveller-grid-line {
   stroke: rgba(243, 236, 226, 0.16);
   stroke-width: 1;

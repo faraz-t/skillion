@@ -21,7 +21,7 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Tap the center of gravity of all the circles. ",
   },
   rings: {
-    how: "Survive as long as you can as rings close in. Hold the screen (or Space) to spin clockwise, release to spin counterclockwise, and slip through the gap in each ring.",
+    how: "Survive as long as you can as rings close in. Hold the screen (or Space) to spin clockwise, release to spin counterclockwise.",
   },
   mines: {
     how: "Invisible mines will briefly flash; try to remember where they were and travel to the goalpost.",
@@ -33,7 +33,7 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Tap the heart at the right beat. The pulsing guide disappears after your first tap.",
   },
   orbit: {
-    how: "Your dot circles a planet, and tapping flips the orbit between inner and outer rings. Debris gets faster and more frequent over time. Survive as long as you can; points keep rising toward the maximum.",
+    how: "Tapping flips between the inner and outer orbit. Survive as long as you can, dodging the asteroids.",
   },
   "sweet-spot": {
     how: "Stop the moving slider at the right spot with a tap, button, or Space.",
@@ -75,7 +75,7 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Tap to jump and grab as many yellow dots as you can before time runs out.",
   },
   "seen-unseen": {
-    how: "Words flash one at a time. Tap Seen or Unseen within 2 seconds: has this word shown up before? Build the longest streak you can; one mistake ends the run, and each extra answer is worth a bit less than the last.",
+    how: "Words flash one at a time. Tap Seen or Unseen within 2 seconds: has this word shown up before?",
   },
   pillar: {
     how: "Drop the sliding row onto the tower as accurately as possible.",

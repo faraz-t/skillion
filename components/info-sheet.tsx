@@ -58,6 +58,8 @@ function PatchNotes() {
         <li><strong>Orbit:</strong> Asteroids now gets faster and more frequent over time.</li>
         <li><strong>Waterfall:</strong> The water now flows at a constant speed relative to volume.</li>
         <li><strong>Convergence:</strong> Scoring system is now more difficult.</li>
+        <li><strong>Lazer Tag:</strong> Added a pen tool for planning.</li>
+        <li><strong>Stopwatch:</strong> Made timing less lenient.</li>
         <li>Added a fancy unlocking animation for each row.</li>
       </ul>
       <h3>

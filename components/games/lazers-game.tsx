@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FastForward } from "lucide-react";
+import { FastForward, Pen } from "lucide-react";
 import { makeRng } from "@/lib/skillion";
-import { boardPoint, clamp, GameBoard } from "./game-board";
+import { BOARD_TOP, boardPoint, clamp, GameBoard, VIEW_HEIGHT } from "./game-board";
 import { GameResult } from "./game-result";
 import type { GameProps, Outcome, Point } from "./types";
 
@@ -95,10 +95,13 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
   const [hit, setHit] = useState<Point | null>(null);
   const [result, setResult] = useState<Outcome | null>(null);
   const [canSkip, setCanSkip] = useState(false);
+  const [penEnabled, setPenEnabled] = useState(false);
+  const [penStrokes, setPenStrokes] = useState<Point[][]>([]);
   const lasersRef = useRef<Laser[]>([]);
   const cursorRef = useRef<Point | null>(null);
   const frameRef = useRef<number | null>(null);
   const startedAt = useRef(0);
+  const activeStroke = useRef<Point[] | null>(null);
 
   useEffect(() => () => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -106,6 +109,8 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
 
   const begin = (point: Point) => {
     if (phase !== "ready") return;
+    setPenEnabled(false);
+    activeStroke.current = null;
     cursorRef.current = point;
     setCursor(point);
     setPhase("running");
@@ -304,6 +309,58 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
           <FastForward size={16} aria-hidden="true" />
           Skip
         </button>
+      )}
+      {phase === "ready" && (
+        <button
+          type="button"
+          className="lazers-pen-toggle"
+          aria-label={penEnabled ? "Disable path drawing" : "Enable path drawing"}
+          aria-pressed={penEnabled}
+          title={penEnabled ? "Disable path drawing" : "Enable path drawing"}
+          onClick={() => {
+            activeStroke.current = null;
+            setPenEnabled((enabled) => !enabled);
+          }}
+        >
+          <span>PLAN</span>
+          <Pen size={18} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      )}
+      {phase === "ready" && penEnabled && (
+        <svg
+          className="lazers-pen-overlay"
+          viewBox={`0 ${-BOARD_TOP} 360 ${VIEW_HEIGHT}`}
+          aria-label="Path drawing surface"
+          role="img"
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const stroke = [boardPoint(event.currentTarget, event)];
+            activeStroke.current = stroke;
+            setPenStrokes((current) => [...current, stroke]);
+          }}
+          onPointerMove={(event) => {
+            const currentStroke = activeStroke.current;
+            if (!currentStroke) return;
+            const point = boardPoint(event.currentTarget, event);
+            const last = currentStroke[currentStroke.length - 1];
+            if (last && Math.hypot(point.x - last.x, point.y - last.y) < 2) return;
+            const nextStroke = [...currentStroke, point];
+            activeStroke.current = nextStroke;
+            setPenStrokes((current) => [...current.slice(0, -1), nextStroke]);
+          }}
+          onPointerUp={() => { activeStroke.current = null; }}
+          onPointerCancel={() => { activeStroke.current = null; }}
+        >
+          {penStrokes.map((stroke, index) => (
+            <g key={index} className="lazers-pen-stroke">
+              {stroke.length === 1 ? (
+                <circle cx={stroke[0].x} cy={stroke[0].y} r="1.5" />
+              ) : (
+                <polyline points={stroke.map(({ x, y }) => `${x},${y}`).join(" ")} />
+              )}
+            </g>
+          ))}
+        </svg>
       )}
     </div>
   );
