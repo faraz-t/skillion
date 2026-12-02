@@ -126,8 +126,8 @@ function About() {
       </ul>
       <h4>Special thanks (playtesting, ideas, feedback)</h4>
       <ul>
-        <li>cowislife</li>
-        <li>mazon lilo</li>
+        <li>COWISLIFE</li>
+        <li>Mazon Lilo</li>
       </ul>
 
       <h3>Feedback / Ideas</h3>
