@@ -16,8 +16,14 @@ import {
 } from "@/lib/skillion";
 import { GAME_COMPONENTS, type AnyGameType } from "./games/game-registry";
 import { GameIntro } from "./games/game-intro";
-import { Info, ScrollText } from "lucide-react";
+import { Info, ScrollText, Unlock } from "lucide-react";
 import { InfoSheet, type SheetKind } from "./info-sheet";
+
+type UnlockPhase = "idle" | "waiting" | "flash" | "fall" | "gone";
+type RowUnlockAnimation = { phase: UnlockPhase; fallX: number };
+
+const initialRowUnlockAnimations = (): RowUnlockAnimation[] =>
+  Array.from({ length: 6 }, () => ({ phase: "idle", fallX: 0 }));
 
 function shortPoints(value: number) {
   return value >= 1000 ? `${+(value / 1000).toFixed(1)}k` : String(value);
@@ -67,9 +73,12 @@ export default function SkillionGame() {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const resetTimer = useRef<number | null>(null);
+  const unlockTimers = useRef<number[]>([]);
+  const [rowUnlockAnimations, setRowUnlockAnimations] = useState(initialRowUnlockAnimations);
 
   useEffect(() => () => {
     if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+    unlockTimers.current.forEach(window.clearTimeout);
   }, []);
 
   // Escape closes the intro (never a running game, so a game can't be restarted for another
@@ -159,6 +168,9 @@ export default function SkillionGame() {
       return;
     }
     setConfirmingReset(false);
+    unlockTimers.current.forEach(window.clearTimeout);
+    unlockTimers.current = [];
+    setRowUnlockAnimations(initialRowUnlockAnimations());
     const next = new Array<CellResult | null>(26).fill(null);
     setCells(next);
     const nextOrder = gridOrder + 1;
@@ -179,6 +191,45 @@ export default function SkillionGame() {
     const points = Math.round((maxOf(index) * accuracy) / 10) * 10;
     const next = [...cells];
     next[index] = { points, accuracy };
+    const nextSkillPoints = next.slice(0, 25).reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
+    UNLOCK_THRESHOLDS.forEach((threshold, row) => {
+      if (skillPoints >= threshold || nextSkillPoints < threshold) return;
+      const fallX = Math.round((Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 12));
+      setRowUnlockAnimations((current) =>
+        current.map((animation, currentRow) =>
+          currentRow === row ? { phase: "waiting", fallX } : animation,
+        ),
+      );
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setRowUnlockAnimations((current) =>
+          current.map((animation, currentRow) =>
+            currentRow === row ? { ...animation, phase: "gone" } : animation,
+          ),
+        );
+        return;
+      }
+      unlockTimers.current.push(window.setTimeout(() => {
+        setRowUnlockAnimations((current) =>
+          current.map((animation, currentRow) =>
+            currentRow === row ? { ...animation, phase: "flash" } : animation,
+          ),
+        );
+        unlockTimers.current.push(window.setTimeout(() => {
+          setRowUnlockAnimations((current) =>
+            current.map((animation, currentRow) =>
+              currentRow === row ? { ...animation, phase: "fall" } : animation,
+            ),
+          );
+          unlockTimers.current.push(window.setTimeout(() => {
+            setRowUnlockAnimations((current) =>
+              current.map((animation, currentRow) =>
+                currentRow === row ? { ...animation, phase: "gone" } : animation,
+              ),
+            );
+          }, 850));
+        }, 240));
+      }, 1300));
+    });
     setCells(next);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
@@ -248,15 +299,24 @@ export default function SkillionGame() {
       )}
 
       <section className="game-grid" aria-label="Daily game grid">
-        {Array.from({ length: 6 }, (_, row) => (
+        {Array.from({ length: 6 }, (_, row) => {
+          const animation = rowUnlockAnimations[row];
+          const tokenClass = animation.phase === "gone" || (isUnlocked(row) && animation.phase === "idle")
+            ? "row-lock-open"
+            : "";
+          return (
           <div className="game-row" key={row}>
             <div
-              className={`row-lock row-lock-${row}${isUnlocked(row) ? " row-lock-open" : ""}`}
-              style={{ "--fill": gaugeFill(row) } as React.CSSProperties}
+              className={`row-lock row-lock-${row} ${tokenClass} row-lock-${animation.phase}`}
+              style={{ "--fill": gaugeFill(row), "--fall-x": `${animation.fallX}px` } as React.CSSProperties}
               title={isUnlocked(row) ? undefined : `Score ${formatPoints(UNLOCK_THRESHOLDS[row])} to unlock this row`}
             >
-              <span className="lock-icon" aria-hidden="true" />
-              <span className="lock-label">{shortPoints(UNLOCK_THRESHOLDS[row])}</span>
+              <span className="row-lock-token">
+                {animation.phase === "flash" || animation.phase === "fall"
+                  ? <Unlock className="unlock-icon" aria-hidden="true" />
+                  : <span className="lock-icon" aria-hidden="true" />}
+                <span className="lock-label">{shortPoints(UNLOCK_THRESHOLDS[row])}</span>
+              </span>
             </div>
             {row < 5
               ? Array.from({ length: 5 }, (_, column) => {
@@ -307,7 +367,8 @@ export default function SkillionGame() {
                   );
                 })()}
           </div>
-        ))}
+          );
+        })}
       </section>
 
       <footer className="game-footer">

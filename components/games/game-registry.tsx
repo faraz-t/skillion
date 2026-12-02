@@ -10,7 +10,7 @@ import CountGame from "./count-game";
 import EchoGame from "./echo-game";
 import FillGame from "./fill-game";
 import HovercraftGame from "./hovercraft-game";
-import RicochetGame from "./ricochet-game";
+import LandingGame from "./landing-game";
 import LuckGame from "./luck-game";
 import LazersGame from "./lazers-game";
 import MiddleGame from "./middle-game";
@@ -46,7 +46,7 @@ export const GAME_COMPONENTS: Record<AnyGameType, ComponentType<GameProps>> = {
   "sweet-spot": SweetSpotGame,
   perimeter: PerimeterGame,
   color: ColorGame,
-  landing: RicochetGame,
+  landing: LandingGame,
   lazers: LazersGame,
   traveller: TravellerGame,
   fill: FillGame,

@@ -62,7 +62,7 @@ export default function StopwatchGame({ difficulty, seed, maxPoints, onComplete 
       const accuracies = next.map((time, clockIndex) =>
         accuracyFromError(
           Math.abs(time - targets[clockIndex]),
-          1.2 + 0.12 * targets[clockIndex],
+          0.81 + 0.081 * targets[clockIndex],
         ),
       );
       const accuracy = accuracies.reduce((sum, value) => sum + value, 0) / accuracies.length;

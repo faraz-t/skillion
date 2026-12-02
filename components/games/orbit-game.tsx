@@ -12,7 +12,8 @@ import type { GameProps, Outcome } from "./types";
  * Debris drifts in from the edge of the board on both rings, spiralling slowly towards the
  * planet, so every rock crosses the outer ring and then the inner one. The dot keeps the same
  * ground speed on either ring, which means it sweeps round faster on the inner ring; switching
- * rings is how you dodge. Score = time survived.
+ * rings is how you dodge. Debris gets faster and denser over time, while score approaches (but
+ * never reaches) the maximum.
  */
 
 const CX = 180;
@@ -26,7 +27,7 @@ const DOT_SPEED = 112; // px/s along the ring, same on both rings
 const SWITCH_SPEED = 430; // px/s while hopping between rings
 const SPAWN_R = 208; // debris is born just outside the board
 const COUNTDOWN = 1.2;
-const FULL_SCORE_TIME = 40; // surviving this long is full marks
+const SCORE_TIME_CONSTANT = 25; // seconds to approach the point ceiling
 
 const TAU = Math.PI * 2;
 
@@ -61,14 +62,20 @@ export function createOrbitSim(): OrbitSim {
     radius: OUTER_R,
     target: OUTER_R,
     rocks: [],
-    nextSpawn: 0.15,
+    nextSpawn: 1.75,
     trail: [],
     dead: false,
   };
 }
 
-const rockSpeed = (t: number, difficulty: number) => Math.min(92, 34 + difficulty * 5 + t * 0.95);
-const spawnGap = (t: number, difficulty: number) => Math.max(0.28, 0.98 - difficulty * 0.06 - t * 0.0135);
+const rockSpeed = (t: number, difficulty: number) => {
+  const start = 34 + difficulty * 5;
+  return start + (115 - start) * (1 - Math.exp(-t / 42));
+};
+const spawnGap = (t: number, difficulty: number) =>
+  0.3 + (1.75 - difficulty * 0.09 - 0.3) * Math.exp(-t / 45);
+const aimChanceAt = (t: number, difficulty: number) =>
+  0.72 - (0.72 - (0.4 + difficulty * 0.02)) * Math.exp(-t / 45);
 
 function makeShape(size: number, rng: () => number) {
   const points = 7;
@@ -85,7 +92,7 @@ function spawnRock(s: OrbitSim, rng: () => number, difficulty: number) {
   const size = 4.5 + rng() * 3.5;
   let a = rng() * TAU;
   // Half the rocks are thrown at where the dot is going to be, so sitting still never works.
-  const aimChance = Math.min(0.65, 0.4 + s.t * 0.005 + difficulty * 0.02);
+  const aimChance = aimChanceAt(s.t, difficulty);
   if (rng() < aimChance) {
     const ring = rng() < 0.5 ? INNER_R : OUTER_R;
     const arrive = (SPAWN_R - ring) / vr;
@@ -111,13 +118,13 @@ export function stepOrbit(s: OrbitSim, dt: number, rng: () => number, difficulty
   const live = s.clock >= COUNTDOWN;
   if (live) s.t += dt;
 
-  s.nextSpawn -= dt;
-  while (s.nextSpawn <= 0) {
-    spawnRock(s, rng, difficulty);
-    s.nextSpawn += spawnGap(s.t, difficulty) * (0.75 + rng() * 0.5);
-  }
-
   if (live) {
+    s.nextSpawn -= dt;
+    while (s.nextSpawn <= 0) {
+      spawnRock(s, rng, difficulty);
+      s.nextSpawn += spawnGap(s.t, difficulty) * (0.75 + rng() * 0.5);
+    }
+
     if (flip) s.target = s.target === OUTER_R ? INNER_R : OUTER_R;
     const move = SWITCH_SPEED * dt;
     s.radius += clamp(s.target - s.radius, -move, move);
@@ -175,14 +182,14 @@ export default function OrbitGame({ difficulty, seed, maxPoints, onComplete }: G
     return () => window.removeEventListener("keydown", down);
   }, []);
 
-  const finish = (time: number, survived = false) => {
+  const finish = (time: number) => {
     sim.current.dead = true;
     setPhase("done");
+    const pointCeiling = Math.max(0, maxPoints - 10);
+    const accuracy = (pointCeiling / maxPoints) * (1 - Math.exp(-time / SCORE_TIME_CONSTANT));
     setResult({
-      accuracy: survived ? 1 : clamp(time / FULL_SCORE_TIME, 0, 1),
-      detail: survived
-        ? `You survived ${time.toFixed(1)} seconds. The planet is safe.`
-        : `You survived ${time.toFixed(1)} seconds.`,
+      accuracy,
+      detail: `You survived ${time.toFixed(1)} seconds.`,
     });
   };
 
@@ -200,10 +207,6 @@ export default function OrbitGame({ difficulty, seed, maxPoints, onComplete }: G
       redraw();
       if (s.dead) {
         finish(s.t);
-        return;
-      }
-      if (s.t >= FULL_SCORE_TIME) {
-        finish(FULL_SCORE_TIME, true);
         return;
       }
       frame.current = requestAnimationFrame(tick);

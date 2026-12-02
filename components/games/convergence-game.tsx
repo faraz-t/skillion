@@ -40,10 +40,12 @@ type Sim = {
 
 export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: GameProps) {
   const speed = 125 + difficulty * 8;
-  const slope = 0.085 + difficulty * 0.009; // each wall moves in this many px per px travelled
+  const slope = (0.085 + difficulty * 0.009) * 0.96; // each wall moves in this many px per px travelled
   const dRef = (START_GAP - END_GAP) / (2 * slope);
   const dFull = START_GAP / (2 * slope);
   const halfGap = (dist: number) => Math.max(0, START_GAP - 2 * slope * Math.max(0, dist)) / 2;
+  const shipScaleAt = (dist: number) =>
+    dist <= dRef ? 1 : clamp((dFull - dist) / (dFull - dRef), 0, 1);
 
   const sim = useRef<Sim>({ y: CY, vy: 0, d: 0, hold: false, trail: [], t: 0, crashed: false });
   const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
@@ -76,8 +78,8 @@ export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: G
   }, []);
 
   const finish = (survived: number, won: boolean) => {
-    const progress = clamp(survived / dRef, 0, 1);
-    const accuracy = won ? 1 : Math.pow(progress, 2.2);
+    const progress = clamp(survived / dFull, 0, 1);
+    const accuracy = won ? 1 : Math.pow(progress, 3.5);
     setPhase("done");
     setResult({
       accuracy,
@@ -101,21 +103,23 @@ export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: G
         s.vy = clamp(s.vy + (s.hold ? -ACCEL : ACCEL) * dt, -V_MAX, V_MAX);
         s.y += s.vy * dt;
         s.d += speed * dt;
+        if (s.d >= dFull) {
+          s.d = dFull;
+          redraw();
+          finish(s.d, true);
+          return;
+        }
 
         for (const p of s.trail) p.x -= speed * dt;
         while (s.trail.length && s.trail[0].x < -10) s.trail.shift();
         s.trail.push({ x: SHIP_X, y: s.y });
 
-        const half = halfGap(s.d + R * 0.8);
-        if (s.y - R < CY - half || s.y + R > CY + half) {
+        const collisionRadius = R * shipScaleAt(s.d);
+        const half = halfGap(s.d + collisionRadius * 0.8);
+        if (s.y - collisionRadius < CY - half || s.y + collisionRadius > CY + half) {
           s.crashed = true;
           redraw();
           finish(s.d, false);
-          return;
-        }
-        if (s.d >= dRef) {
-          redraw();
-          finish(s.d, true);
           return;
         }
       }
@@ -126,7 +130,8 @@ export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: G
   };
 
   const s = sim.current;
-  const progress = clamp(s.d / dRef, 0, 1);
+  const progress = clamp(s.d / dFull, 0, 1);
+  const progressPercent = s.d >= dFull ? 100 : Math.floor(progress * 100);
   const counting = phase === "running" && s.t < COUNTDOWN;
 
   // ---- tunnel geometry for the current frame (screen x -> wall y) ----
@@ -175,7 +180,7 @@ export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: G
         <polyline points={s.trail.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")} className="conv-trail" />
       )}
 
-      <g transform={`translate(${SHIP_X} ${s.y.toFixed(1)}) rotate(${angle.toFixed(1)})`}>
+      <g transform={`translate(${SHIP_X} ${s.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${shipScaleAt(s.d).toFixed(3)})`}>
         {s.hold && !s.crashed && phase === "running" && <polygon points="-6,0 -15,-3 -12,0 -15,3" className="conv-flame" />}
         <polygon points="8,0 -7,-6 -4,0 -7,6" className={`conv-ship${s.crashed ? " crashed" : ""}`} />
       </g>
@@ -202,7 +207,7 @@ export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: G
     <div className="game-content">
       <p className="game-prompt">
         {phase === "running" && !counting
-          ? <>Tunnel <strong>{Math.round(progress * 100)}%</strong> complete</>
+          ? <>Tunnel <strong>{progressPercent}%</strong> complete</>
           : <><strong>Hold</strong> to fly up, release to drop. Space works too.</>}
       </p>
       {board}

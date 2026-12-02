@@ -12,7 +12,6 @@ import type { GameProps, Outcome } from "./types";
  * Rings close in on the centre, each with a gap. Hold (or Space) to orbit clockwise, let go to
  * orbit counterclockwise — you never stand still, so weave through each gap. Rings are always
  * the same distance apart; they speed up over time and the gaps get narrower and more awkward.
- * Score = time survived.
  */
 
 const CX = 180;

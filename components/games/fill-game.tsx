@@ -12,7 +12,6 @@ const BOTTOM = 336;
 const HEIGHT = BOTTOM - TOP;
 const SLICES = 220;
 const NOZZLE_Y = -26;
-const FLOW_SWING = 0.45;
 
 /** Catmull-Rom through the control radii; `u` runs 0 (base) → 1 (rim). */
 function radiusAt(ctrl: number[], u: number) {
@@ -104,13 +103,11 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
       shine,
       target: (4 + Math.floor(rng() * 13)) / 20, // 20% … 80%
       fillTime: 6.8 - difficulty * 0.35,
-      period: 1.7 + rng() * 0.8,
-      phase: rng() * Math.PI * 2,
     };
   }, [seed, difficulty]);
 
   const [phase, setPhase] = useState<"ready" | "waiting" | "pouring" | "done">("ready");
-  const [view, setView] = useState({ vol: 0, t: 0, rate: 1 });
+  const [view, setView] = useState({ vol: 0, t: 0 });
   const [result, setResult] = useState<(Outcome & { vol: number }) | null>(null);
   const pouring = phase === "pouring";
   const volRef = useRef(0);
@@ -161,14 +158,10 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
   const startPouring = () => {
     setPhase("pouring");
     const start = performance.now();
-    let last = start;
     const tick = (now: number) => {
-      const dt = clamp((now - last) / 1000, 0, 0.05);
-      last = now;
       const t = Math.max(0, (now - start) / 1000);
-      const swing = 1 + FLOW_SWING * Math.sin((2 * Math.PI * t) / glass.period + glass.phase);
-      volRef.current = Math.min(1, volRef.current + (swing * dt) / glass.fillTime);
-      setView({ vol: volRef.current, t, rate: swing });
+      volRef.current = Math.min(1, t / glass.fillTime);
+      setView({ vol: volRef.current, t });
       if (volRef.current >= 1) {
         finish();
         return;
@@ -183,7 +176,7 @@ export default function FillGame({ difficulty, seed, maxPoints, onComplete }: Ga
   const amplitude = pouring ? 2.4 : 1;
   const wave = wavePath(surfaceY, view.t, amplitude);
   const streamLength = Math.max(0, surfaceY - NOZZLE_Y);
-  const streamWidth = 2 + view.rate * 2.4;
+  const streamWidth = 4.4;
 
   const board = (
     <GameBoard label="Waterfall" onPointerDown={pouring ? finish : undefined}>

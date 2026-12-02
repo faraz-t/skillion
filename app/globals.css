@@ -236,6 +236,43 @@ input {
   white-space: nowrap;
 }
 
+.unlock-icon {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+.row-lock-token {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  transform-origin: center;
+}
+
+.row-lock-flash .row-lock-token {
+  animation: unlock-flash 240ms ease-out both;
+}
+
+.row-lock-fall .row-lock-token {
+  animation: unlock-fall 850ms cubic-bezier(0.55, 0.05, 0.85, 0.35) forwards;
+  pointer-events: none;
+}
+
+@keyframes unlock-flash {
+  0% { filter: brightness(1); transform: scale(1); }
+  45% { filter: brightness(3); transform: scale(1.3); }
+  100% { filter: brightness(1.8); transform: scale(1.05); }
+}
+
+@keyframes unlock-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+  14% { transform: translate3d(calc(var(--fall-x) * 0.3), -14px, 0) rotate(-2deg); }
+  30% { transform: translate3d(calc(var(--fall-x) * 0.8), -3px, 0) rotate(1deg); }
+  62% { transform: translate3d(calc(var(--fall-x) * 0.55), 30px, 0) rotate(-3deg); }
+  100% { opacity: 0; transform: translate3d(var(--fall-x), 110vh, 0) rotate(7deg); }
+}
+
 .row-lock-0 { --lock-color: #77a75b; }
 .row-lock-1 { --lock-color: #9aa75c; }
 .row-lock-2 { --lock-color: #c0a45c; }
@@ -244,8 +281,7 @@ input {
 .row-lock-5 { --lock-color: #8a3436; }
 
 /* An unlocked row drops its lock and threshold; the line alone stays. */
-.row-lock-open .lock-icon,
-.row-lock-open .lock-label {
+.row-lock-open .row-lock-token {
   visibility: hidden;
 }
 
@@ -1876,98 +1912,11 @@ input {
   stroke-width: 1;
 }
 
-/* ---- ricochet ---- */
-
-.ricochet-arena {
-  fill: rgba(255, 255, 255, 0.025);
-  stroke: rgba(255, 255, 255, 0.5);
-  stroke-width: 2;
-}
-
-.ricochet-wall {
-  stroke: #fff;
-  stroke-width: 4;
-  stroke-linecap: butt;
-}
-
-.ricochet-target {
-  fill: none;
-  stroke: var(--good);
-  stroke-width: 6;
-  stroke-linecap: butt;
-}
-
-.ricochet-target-core {
-  stroke: var(--good);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.ricochet-launcher {
-  fill: #000;
-  stroke: rgba(255, 255, 255, 0.6);
-  stroke-width: 2;
-}
-
-.ricochet-ball {
-  fill: #fff;
-  stroke: #000;
-  stroke-width: 1;
-}
-
-.ricochet-aim {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2;
-  stroke-dasharray: 4 5;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-
-.ricochet-stub {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 2;
-  stroke-dasharray: 2 5;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-
-.ricochet-impact {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2;
-  pointer-events: none;
-}
-
-.ricochet-path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-/* The answer: a shot that goes straight through the target. */
-.ricochet-ideal {
-  fill: none;
-  stroke: var(--good);
-  stroke-width: 3;
-  stroke-dasharray: 6 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-.ricochet-miss {
-  stroke: var(--danger);
-  stroke-width: 2;
-  stroke-linecap: round;
-  pointer-events: none;
-}
+/* ---- crash landing ---- */
+.landing-wall { stroke: rgba(243, 236, 226, 0.25); stroke-width: 3; }
+.landing-floor { stroke: var(--foreground); stroke-width: 4; }
+.landing-ball { fill: var(--foreground); stroke: var(--ink); stroke-width: 3; }
+.landing-ball.ghost { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 3 4; opacity: 0.7; }
 
 /* ---- result: the board shows the answer; one box up top holds score + detail, Done sits below ---- */
 

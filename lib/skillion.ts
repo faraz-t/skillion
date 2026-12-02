@@ -56,7 +56,7 @@ export const GAME_POOL: GameDefinition[] = [
   { type: "sweet-spot", name: "Sweet spot" },
   { type: "perimeter", name: "Perimeter" },
   { type: "color", name: "Color match" },
-  { type: "landing", name: "Ricochet" },
+  { type: "landing", name: "Crash Landing" },
   { type: "lazers", name: "Lazer Tag" },
   { type: "traveller", name: "Traveller" },
   { type: "fill", name: "Waterfall" },

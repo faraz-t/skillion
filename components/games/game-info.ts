@@ -33,7 +33,7 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Tap the heart at the right beat. The pulsing guide disappears after your first tap.",
   },
   orbit: {
-    how: "Your dot circles a planet, and tapping flips the orbit between inner and outer rings. Debris drifts in on both. Survive as long as you can.",
+    how: "Your dot circles a planet, and tapping flips the orbit between inner and outer rings. Debris gets faster and more frequent over time. Survive as long as you can; points keep rising toward the maximum.",
   },
   "sweet-spot": {
     how: "Stop the moving slider at the right spot with a tap, button, or Space.",
@@ -45,7 +45,7 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Memorize the color, then recreate it.",
   },
   landing: {
-    how: "Land the ball on the target.",
+    how: "Watch the ball's flight. It vanishes mid-air; then mark where you think it will land.",
   },
   lazers: {
     how: "Select a fixed point inside the box, then avoid the reflecting lazers.",
