@@ -124,11 +124,10 @@ function About() {
       <ul>
         <li>ffz</li>
       </ul>
-      <h4>Special thanks</h4>
+      <h4>Special thanks (playtesting, ideas, feedback)</h4>
       <ul>
-        <li>cowislife - playtesting + minigame ideas + suggestions</li>
-        <li>mazon lilo - playtesting + minigame ideas + suggestions</li>
-        <li>kanku - playtesting</li>
+        <li>cowislife</li>
+        <li>mazon lilo</li>
       </ul>
 
       <h3>Feedback / Ideas</h3>
