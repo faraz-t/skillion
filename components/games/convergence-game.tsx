@@ -79,7 +79,7 @@ export default function ConvergenceGame({ difficulty, maxPoints, onComplete }: G
 
   const finish = (survived: number, won: boolean) => {
     const progress = clamp(survived / dFull, 0, 1);
-    const accuracy = won ? 1 : Math.pow(progress, 3.5);
+    const accuracy = won ? 1 : Math.pow(progress, 3);
     setPhase("done");
     setResult({
       accuracy,

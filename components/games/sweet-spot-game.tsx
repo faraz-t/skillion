@@ -11,14 +11,9 @@ const X1 = 330;
 const Y = 180;
 
 // Distance from centre (in multiples of the green half-width) -> accuracy.
-const CURVE: Array<[number, number]> = [[0, 0.9], [1, 0.7], [2, 0.45], [3.2, 0.2], [5, 0]];
 function scoreAt(units: number) {
-  for (let i = 1; i < CURVE.length; i += 1) {
-    const [x1, y1] = CURVE[i];
-    const [x0, y0] = CURVE[i - 1];
-    if (units <= x1) return y0 + ((y1 - y0) * (units - x0)) / (x1 - x0);
-  }
-  return 0;
+  if (units >= 5) return 0;
+  return (1 - (units / 5) ** 2) ** 5;
 }
 
 const triangle = (u: number) => 1 - Math.abs(2 * (u - Math.floor(u)) - 1); // 0 → 1 → 0
