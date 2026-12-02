@@ -37,9 +37,12 @@ type Sim = {
   clock: number; // total seconds since begin (includes countdown)
   dead: boolean;
   finalRingStarted: boolean;
+  spawned: number; // how many planned rings have entered so far
 };
 
 const TAU = Math.PI * 2;
+const STEP = 1 / 240; // fixed simulation step, so the run is identical at any refresh rate
+const PLAN_RINGS = 64; // far more than the ~30 s run can ever reach
 const wrap = (a: number) => {
   let x = (a + Math.PI) % TAU;
   if (x < 0) x += TAU;
@@ -64,8 +67,61 @@ function arcPath(r: number, gaps: number[], half: number) {
   }).join(" ");
 }
 
+type RingPlan = { gaps: number[]; half: number };
+
+/**
+ * The whole ring layout, worked out up front from the seed alone. Ring i's gaps and width depend
+ * only on the ring before it and on the (fixed) moment it enters, never on how the player or the
+ * device happened to run, so everybody gets the same rings in the same order.
+ */
+function planRings(seed: string, difficulty: number): RingPlan[] {
+  const rng = makeRng(seed);
+  const plan: RingPlan[] = [];
+  // Time at which ring i enters: ring i appears once the ring before it has travelled in to
+  // SPAWN_R, i.e. after the rings have moved (i - 1) * SPACING - 20 in total (rings 0 and 1 are
+  // there from the start). Distance moved is the integral of the speed curve.
+  const DT = 0.001;
+  let t = 0;
+  let moved = 0;
+  for (let i = 0; i < PLAN_RINGS; i += 1) {
+    const need = i < 2 ? 0 : (i - 1) * SPACING - 20;
+    while (moved < need) {
+      t += DT;
+      moved += speedAt(t, difficulty) * DT;
+    }
+    const speed = speedAt(t, difficulty);
+    const r = SPAWN_R - 20 + i * SPACING - moved;
+    const half = halfGapAt(t + (r - ORBIT) / speed, difficulty); // gap width when it arrives
+    let gap: number;
+    if (i === 0) {
+      gap = -Math.PI / 2 + (rng() - 0.5) * 0.8;
+    } else {
+      const previous = plan[i - 1];
+      // How far around the player can get between two rings (with margin, since they must also
+      // wiggle to stay inside a gap while crossing it).
+      const free = (SPACING - THICK - 12) / speed;
+      const reach = SPIN * free * 0.6 + half * 0.7;
+      const ramp = Math.min(1, 0.4 + t / 35 + difficulty * 0.05);
+      const limit = Math.min(Math.PI, reach * ramp);
+      // Harder: favour big jumps, and often swing the opposite way to the last jump.
+      const size = limit * (0.35 + 0.65 * rng());
+      const sign = rng() < 0.5 ? -1 : 1;
+      const previousGap = previous.gaps[Math.floor(rng() * previous.gaps.length)];
+      gap = previousGap + sign * size;
+    }
+    const gaps = [wrap(gap)];
+    if (rng() < 0.5) {
+      const minSeparation = half * 2 + 0.5;
+      const offset = minSeparation + rng() * (TAU - minSeparation * 2);
+      gaps.push(wrap(gap + offset));
+    }
+    plan.push({ gaps, half });
+  }
+  return plan;
+}
+
 export default function RingsGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
-  const rng = useMemo(() => makeRng(`${seed}:rings:${difficulty}`), [seed, difficulty]);
+  const plan = useMemo(() => planRings(`${seed}:rings:${difficulty}`, difficulty), [seed, difficulty]);
 
   const sim = useRef<Sim>({
     t: 0,
@@ -75,6 +131,7 @@ export default function RingsGame({ difficulty, seed, maxPoints, onComplete }: G
     clock: 0,
     dead: false,
     finalRingStarted: false,
+    spawned: 0,
   });
   const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
   const [result, setResult] = useState<Outcome | null>(null);
@@ -116,36 +173,15 @@ export default function RingsGame({ difficulty, seed, maxPoints, onComplete }: G
     };
   }, []);
 
-  /** Append rings until the outermost one is off the board. Gaps stay reachable from the last. */
+  /** Bring in the next planned rings until the outermost one is off the board. */
   const fillRings = (s: Sim) => {
     for (;;) {
       const last = s.rings[s.rings.length - 1];
       if (last && last.r >= SPAWN_R) return;
-      const r = last ? last.r + SPACING : SPAWN_R - 20;
-      const half = halfGapAt(s.t + (r - ORBIT) / s.speed, difficulty); // gap width when it arrives
-      let gap: number;
-      if (!last) {
-        gap = -Math.PI / 2 + (rng() - 0.5) * 0.8;
-      } else {
-        // How far around the player can get between two rings (with margin, since they must also
-        // wiggle to stay inside a gap while crossing it).
-        const free = (SPACING - THICK - 12) / s.speed;
-        const reach = SPIN * free * 0.6 + half * 0.7;
-        const ramp = Math.min(1, 0.4 + s.t / 35 + difficulty * 0.05);
-        const limit = Math.min(Math.PI, reach * ramp);
-        // Harder: favour big jumps, and often swing the opposite way to the last jump.
-        const size = limit * (0.35 + 0.65 * rng());
-        const sign = rng() < 0.5 ? -1 : 1;
-        const previousGap = last.gaps[Math.floor(rng() * last.gaps.length)];
-        gap = previousGap + sign * size;
-      }
-      const gaps = [wrap(gap)];
-      if (rng() < 0.5) {
-        const minSeparation = half * 2 + 0.5;
-        const offset = minSeparation + rng() * (TAU - minSeparation * 2);
-        gaps.push(wrap(gap + offset));
-      }
-      s.rings.push({ r, gaps, half });
+      const next = plan[s.spawned];
+      if (!next) return;
+      s.spawned += 1;
+      s.rings.push({ r: last ? last.r + SPACING : SPAWN_R - 20, gaps: next.gaps, half: next.half });
     }
   };
 
@@ -166,48 +202,54 @@ export default function RingsGame({ difficulty, seed, maxPoints, onComplete }: G
     const s = sim.current;
     fillRings(s);
     let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.025, (now - last) / 1000);
-      last = now;
+    let owed = 0; // real time not yet simulated
+    /** One fixed step of the run. Returns true once it has ended. */
+    const step = (dt: number) => {
       s.clock += dt;
+      if (s.clock < COUNTDOWN) return false;
+      s.t += dt;
+      s.speed = speedAt(s.t, difficulty);
+      const holding = pointers.current.size > 0 || keyHeld.current;
+      s.angle = wrap(s.angle + (holding ? SPIN : -SPIN) * dt);
 
-      if (s.clock >= COUNTDOWN) {
-        s.t += dt;
-        s.speed = speedAt(s.t, difficulty);
-        const holding = pointers.current.size > 0 || keyHeld.current;
-        s.angle = wrap(s.angle + (holding ? SPIN : -SPIN) * dt);
+      if (!s.finalRingStarted && s.t >= FINAL_RING_TIME) {
+        s.finalRingStarted = true;
+        const outer = s.rings[s.rings.length - 1];
+        s.rings.push({
+          r: outer ? outer.r + SPACING : SPAWN_R,
+          gaps: [],
+          half: 0,
+          final: true,
+        });
+      }
+      for (const ring of s.rings) ring.r -= s.speed * dt;
+      while (s.rings.length && s.rings[0].r + THICK / 2 < ORBIT - 14) s.rings.shift();
+      if (!s.finalRingStarted) fillRings(s);
 
-        if (!s.finalRingStarted && s.t >= FINAL_RING_TIME) {
-          s.finalRingStarted = true;
-          const last = s.rings[s.rings.length - 1];
-          s.rings.push({
-            r: last ? last.r + SPACING : SPAWN_R,
-            gaps: [],
-            half: 0,
-            final: true,
-          });
+      for (const ring of s.rings) {
+        if (Math.abs(ring.r - ORBIT) > THICK / 2 + PLAYER_R - 0.5) continue;
+        if (ring.final) {
+          finish(s.t, true);
+          return true;
         }
-        for (const ring of s.rings) ring.r -= s.speed * dt;
-        while (s.rings.length && s.rings[0].r + THICK / 2 < ORBIT - 14) s.rings.shift();
-        if (!s.finalRingStarted) fillRings(s);
-
-        for (const ring of s.rings) {
-          if (Math.abs(ring.r - ORBIT) > THICK / 2 + PLAYER_R - 0.5) continue;
-          if (ring.final) {
-            redraw();
-            finish(s.t, true);
-            return;
-          }
-          const margin = (PLAYER_R - 0.5) / ORBIT; // the ship is a little wider than a point
-          if (ring.gaps.every((gap) => Math.abs(wrap(s.angle - gap)) > ring.half - margin)) {
-            redraw();
-            finish(s.t);
-            return;
-          }
+        const margin = (PLAYER_R - 0.5) / ORBIT; // the ship is a little wider than a point
+        if (ring.gaps.every((gap) => Math.abs(wrap(s.angle - gap)) > ring.half - margin)) {
+          finish(s.t);
+          return true;
         }
       }
+      return false;
+    };
+    const tick = (now: number) => {
+      owed += Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      let ended = false;
+      while (owed >= STEP && !ended) {
+        owed -= STEP;
+        ended = step(STEP);
+      }
       redraw();
-      frame.current = requestAnimationFrame(tick);
+      if (!ended) frame.current = requestAnimationFrame(tick);
     };
     frame.current = requestAnimationFrame(tick);
   };

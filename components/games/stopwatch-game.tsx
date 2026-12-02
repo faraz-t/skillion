@@ -19,7 +19,7 @@ const FADE_DURATION = 0.6;
 export default function StopwatchGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
   const targets = useMemo(() => {
     const rng = makeRng(`${seed}:timer:${difficulty}`);
-    const times = Array.from({ length: 101 }, (_, index) => 5 + index / 10);
+    const times = Array.from({ length: 81 }, (_, index) => 4 + index / 10);
     for (let index = 0; index < 4; index += 1) {
       const swapIndex = index + Math.floor(rng() * (times.length - index));
       [times[index], times[swapIndex]] = [times[swapIndex], times[index]];

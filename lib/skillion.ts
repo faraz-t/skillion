@@ -100,13 +100,33 @@ export function makeRng(seed: string) {
   };
 }
 
+/** Day #1 of Skillion. The day number counts up from here. */
+export const LAUNCH_DATE = "2026-12-02";
+
+/**
+ * Today's date key (YYYY-MM-DD), in UTC, so every player worldwide switches to the new day at
+ * the same instant (00:00 UTC) no matter what time zone their device is in. Every seed in the
+ * game is derived from this string. A clock set before launch is treated as launch day.
+ */
 export function getDailySeed(date = new Date()) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
+  const key = [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, "0"),
+    String(date.getUTCDate()).padStart(2, "0"),
   ].join("-");
+  return key < LAUNCH_DATE ? LAUNCH_DATE : key;
 }
+
+/** Daily number for a date key: 1 on LAUNCH_DATE, 2 the next day, and so on. */
+export function getDailyNumber(dateKey: string) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const [ly, lm, ld] = LAUNCH_DATE.split("-").map(Number);
+  const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ly, lm - 1, ld)) / 86400000);
+  return Math.max(1, days + 1);
+}
+
+/** localStorage key prefix for saved daily progress; one entry per date key. */
+export const STORAGE_PREFIX = `skillion-${TITLE}-daily-v1-`;
 
 export function buildDailyGames(seed: string): GameDefinition[] {
   const rng = makeRng(`${seed}:games`);

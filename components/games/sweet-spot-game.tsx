@@ -11,7 +11,7 @@ const X1 = 330;
 const Y = 180;
 
 // Distance from centre (in multiples of the green half-width) -> accuracy.
-const CURVE: Array<[number, number]> = [[0, 1], [1, 0.85], [2, 0.55], [3.2, 0.25], [5, 0]];
+const CURVE: Array<[number, number]> = [[0, 0.9], [1, 0.7], [2, 0.45], [3.2, 0.2], [5, 0]];
 function scoreAt(units: number) {
   for (let i = 1; i < CURVE.length; i += 1) {
     const [x1, y1] = CURVE[i];
@@ -25,7 +25,7 @@ const triangle = (u: number) => 1 - Math.abs(2 * (u - Math.floor(u)) - 1); // 0 
 
 export default function SweetSpotGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
   const centre = useMemo(() => 110 + makeRng(`${seed}:sweet:${difficulty}`)() * 140, [seed, difficulty]);
-  const half = 24 - difficulty * 3; // green half-width
+  const half = 18 - difficulty * 2; // green half-width
   const period = 2.4 - difficulty * 0.25;
   const positionAt = useCallback((t: number) => X0 + (X1 - X0) * triangle(t / period), [period]);
 

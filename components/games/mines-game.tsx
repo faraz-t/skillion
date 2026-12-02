@@ -53,7 +53,7 @@ function carveRoute(n: number, start: Cell, flag: Cell, rng: () => number): Cell
 export default function MinesGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
   const n = 12 + difficulty; // 12x12 up to 16x16
   const size = SPAN / n;
-  const flashFor = 3.2 - difficulty * 0.2;
+  const flashFor = Math.round((3.2 - difficulty * 0.2) * 1.5 * 2) / 2;
 
   const layout = useMemo(() => {
     const rng = makeRng(`${seed}:mines:${difficulty}`);

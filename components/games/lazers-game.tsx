@@ -11,6 +11,7 @@ const BOX = { min: 48, max: 312 };
 const SAFE_MARGIN = 22;
 const SAFE_BOX = { min: BOX.min + SAFE_MARGIN, max: BOX.max - SAFE_MARGIN };
 const LASERS_PER_ROW = [3, 3, 4, 4, 5];
+const STEP = 1 / 240; // fixed simulation step, so every device runs the lasers identically
 
 type Laser = {
   position: Point;
@@ -100,21 +101,22 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
   const lasersRef = useRef<Laser[]>([]);
   const cursorRef = useRef<Point | null>(null);
   const frameRef = useRef<number | null>(null);
-  const startedAt = useRef(0);
+  const advanceRef = useRef<((now: number) => boolean) | null>(null);
   const activeStroke = useRef<Point[] | null>(null);
 
   useEffect(() => () => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    advanceRef.current = null;
   }, []);
 
   const begin = (point: Point) => {
     if (phase !== "ready") return;
     setPenEnabled(false);
+    setPenStrokes([]);
     activeStroke.current = null;
     cursorRef.current = point;
     setCursor(point);
     setPhase("running");
-    startedAt.current = performance.now();
 
     const baseSpeed = 58 + difficulty * 10;
     lasersRef.current = setup.arrows.map((arrow, index) => {
@@ -122,7 +124,7 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
       return {
         position: { ...entry },
         previous: { ...entry },
-        direction: arrow.direction,
+        direction: { ...arrow.direction },
         speed: baseSpeed + index * 7,
         path: [{ ...entry }],
       };
@@ -131,62 +133,77 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
 
     let previous = performance.now();
     let maxPointsReached = false;
-    const tick = (now: number) => {
-      const dt = Math.min(0.032, (now - previous) / 1000);
+    let elapsed = 0;
+    let owed = 0; // real time not yet simulated
+    const advance = (now: number) => {
+      owed += Math.max(0, (now - previous) / 1000);
       previous = now;
-      const survived = (now - startedAt.current) / 1000;
-      if (!maxPointsReached && survived >= maxSurvival) {
-        maxPointsReached = true;
-        setCanSkip(true);
-      }
       let collision: Point | null = null;
 
-      for (const laser of lasersRef.current) {
-        laser.previous = { ...laser.position };
-        laser.position = {
-          x: laser.position.x + laser.direction.x * laser.speed * dt,
-          y: laser.position.y + laser.direction.y * laser.speed * dt,
-        };
-
-        if (laser.position.x <= BOX.min) {
-          laser.position.x = BOX.min;
-          laser.direction.x = Math.abs(laser.direction.x);
-          laser.path.push({ ...laser.position });
-        } else if (laser.position.x >= BOX.max) {
-          laser.position.x = BOX.max;
-          laser.direction.x = -Math.abs(laser.direction.x);
-          laser.path.push({ ...laser.position });
-        }
-        if (laser.position.y <= BOX.min) {
-          laser.position.y = BOX.min;
-          laser.direction.y = Math.abs(laser.direction.y);
-          laser.path.push({ ...laser.position });
-        } else if (laser.position.y >= BOX.max) {
-          laser.position.y = BOX.max;
-          laser.direction.y = -Math.abs(laser.direction.y);
-          laser.path.push({ ...laser.position });
+      while (owed >= STEP && !collision) {
+        const dt = STEP;
+        owed -= STEP;
+        elapsed += dt;
+        const survived = elapsed;
+        if (!maxPointsReached && survived >= maxSurvival) {
+          maxPointsReached = true;
+          setCanSkip(true);
         }
 
-        if (
-          cursorRef.current &&
-          distanceToSegment(cursorRef.current, laser.previous, laser.position) <= 9
-        ) {
-          collision = { ...laser.position };
-          break;
+        for (const laser of lasersRef.current) {
+          laser.previous = { ...laser.position };
+          laser.position = {
+            x: laser.position.x + laser.direction.x * laser.speed * dt,
+            y: laser.position.y + laser.direction.y * laser.speed * dt,
+          };
+
+          if (laser.position.x <= BOX.min) {
+            laser.position.x = BOX.min;
+            laser.direction.x = Math.abs(laser.direction.x);
+            laser.path.push({ ...laser.position });
+          } else if (laser.position.x >= BOX.max) {
+            laser.position.x = BOX.max;
+            laser.direction.x = -Math.abs(laser.direction.x);
+            laser.path.push({ ...laser.position });
+          }
+          if (laser.position.y <= BOX.min) {
+            laser.position.y = BOX.min;
+            laser.direction.y = Math.abs(laser.direction.y);
+            laser.path.push({ ...laser.position });
+          } else if (laser.position.y >= BOX.max) {
+            laser.position.y = BOX.max;
+            laser.direction.y = -Math.abs(laser.direction.y);
+            laser.path.push({ ...laser.position });
+          }
+
+          if (
+            cursorRef.current &&
+            distanceToSegment(cursorRef.current, laser.previous, laser.position) <= 9
+          ) {
+            collision = { ...laser.position };
+            break;
+          }
         }
       }
 
       setLaserPaths(lasersRef.current.map((laser) => [...laser.path, laser.position]));
 
       if (collision) {
+        frameRef.current = null;
+        advanceRef.current = null;
         setPhase("done");
         setHit(collision);
         setResult({
-          accuracy: clamp(survived / maxSurvival, 0, 1),
-          detail: `You survived ${survived.toFixed(1)} seconds before getting hit.`,
+          accuracy: clamp(elapsed / maxSurvival, 0, 1),
+          detail: `You survived ${elapsed.toFixed(1)} seconds before getting hit.`,
         });
-        return;
+        return true;
       }
+      return false;
+    };
+    advanceRef.current = advance;
+    const tick = (now: number) => {
+      if (advance(now)) return;
       frameRef.current = requestAnimationFrame(tick);
     };
     frameRef.current = requestAnimationFrame(tick);
@@ -194,7 +211,10 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
 
   const skipAfterMaxPoints = () => {
     if (!canSkip || phase !== "running") return;
+    if (advanceRef.current?.(performance.now())) return;
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    frameRef.current = null;
+    advanceRef.current = null;
     setPhase("done");
     setResult({
       accuracy: 1,
@@ -279,6 +299,15 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
           <circle cx={cursor.x} cy={cursor.y} r="3" className="lazer-cursor-core" />
         </g>
       )}
+      {penStrokes.map((stroke, index) => (
+        <g key={index} className="lazers-pen-stroke">
+          {stroke.length === 1 ? (
+            <circle cx={stroke[0].x} cy={stroke[0].y} r="1.5" />
+          ) : (
+            <polyline points={stroke.map(({ x, y }) => `${x},${y}`).join(" ")} />
+          )}
+        </g>
+      ))}
     </GameBoard>
   );
 
@@ -350,17 +379,7 @@ export default function LazersGame({ difficulty, seed, maxPoints, onComplete }: 
           }}
           onPointerUp={() => { activeStroke.current = null; }}
           onPointerCancel={() => { activeStroke.current = null; }}
-        >
-          {penStrokes.map((stroke, index) => (
-            <g key={index} className="lazers-pen-stroke">
-              {stroke.length === 1 ? (
-                <circle cx={stroke[0].x} cy={stroke[0].y} r="1.5" />
-              ) : (
-                <polyline points={stroke.map(({ x, y }) => `${x},${y}`).join(" ")} />
-              )}
-            </g>
-          ))}
-        </svg>
+        />
       )}
     </div>
   );

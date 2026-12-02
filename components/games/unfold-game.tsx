@@ -278,7 +278,7 @@ export default function UnfoldGame({ difficulty, seed, maxPoints, onComplete }: 
     const pairs: Array<[Point, Point]> = truth.map((h, i) => [h, taps[match[i]]]);
     const misses = pairs.map(([h, t]) => Math.hypot(h.x - t.x, h.y - t.y));
     const accuracy =
-      misses.reduce((sum, m) => sum + accuracyFromError(m, 30 - difficulty * 2.5), 0) / misses.length;
+      misses.reduce((sum, m) => sum + accuracyFromError(m, 24 - difficulty * 2), 0) / misses.length;
     const average = misses.reduce((sum, m) => sum + m, 0) / misses.length;
     const close = misses.filter((m) => m <= 16).length;
     setResult({

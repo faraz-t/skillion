@@ -45,17 +45,38 @@ sparrow stirrup tadpole tambourine tangerine tortoise trellis tulip vanilla vort
 
 type Trial = { word: string; seen: boolean };
 
-export default function SeenUnseenGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
-  // Deterministic daily word order and repeat pattern, generated lazily as the run goes on.
-  const deck = useMemo(() => {
-    const rng = makeRng(`${seed}:seen-unseen:${difficulty}`);
-    const unique = Array.from(new Set(WORD_BANK));
-    for (let i = unique.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(rng() * (i + 1));
-      [unique[i], unique[j]] = [unique[j], unique[i]];
+const MAX_TRIALS = 1000; // far beyond any realistic streak (each word takes up to 2 s)
+
+/**
+ * The entire word sequence, worked out up front from the seed alone. Which word comes next and
+ * whether it is a repeat never depends on how the player is doing, so everybody sees the same
+ * words in the same order.
+ */
+function buildTrials(seed: string): Trial[] {
+  const rng = makeRng(seed);
+  const unique = Array.from(new Set(WORD_BANK));
+  for (let i = unique.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [unique[i], unique[j]] = [unique[j], unique[i]];
+  }
+  const trials: Trial[] = [];
+  const seenList: string[] = [];
+  let nextFresh = 0;
+  while (trials.length < MAX_TRIALS) {
+    if (seenList.length > 0 && (rng() < REPEAT_CHANCE || nextFresh >= unique.length)) {
+      trials.push({ word: seenList[Math.floor(rng() * seenList.length)], seen: true });
+    } else {
+      const word = unique[nextFresh % unique.length];
+      nextFresh += 1;
+      trials.push({ word, seen: false });
+      seenList.push(word);
     }
-    return { rng, unique };
-  }, [seed, difficulty]);
+  }
+  return trials;
+}
+
+export default function SeenUnseenGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
+  const trials = useMemo(() => buildTrials(`${seed}:seen-unseen:${difficulty}`), [seed, difficulty]);
 
   const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
   const [trial, setTrial] = useState<Trial | null>(null);
@@ -64,8 +85,7 @@ export default function SeenUnseenGame({ difficulty, seed, maxPoints, onComplete
   const [result, setResult] = useState<Outcome | null>(null);
   const [lastTrial, setLastTrial] = useState<Trial | null>(null);
 
-  const seenWords = useRef<string[]>([]);
-  const nextFresh = useRef(0);
+  const nextIndex = useRef(0);
   const current = useRef<Trial | null>(null);
   const streakRef = useRef(0);
   const finished = useRef(false);
@@ -99,23 +119,27 @@ export default function SeenUnseenGame({ difficulty, seed, maxPoints, onComplete
 
   const showNext = useCallback(() => {
     if (finished.current) return;
-    const { rng, unique } = deck;
-    const seenList = seenWords.current;
-    let next: Trial;
-    if (seenList.length > 0 && (rng() < REPEAT_CHANCE || nextFresh.current >= unique.length)) {
-      next = { word: seenList[Math.floor(rng() * seenList.length)], seen: true };
-    } else {
-      const word = unique[nextFresh.current % unique.length];
-      nextFresh.current += 1;
-      next = { word, seen: false };
-      seenList.push(word);
+    const next = trials[nextIndex.current];
+    if (!next) {
+      // Cleared every word: the run simply ends here.
+      finished.current = true;
+      clearTimer();
+      current.current = null;
+      setTrial(null);
+      setPhase("done");
+      setResult({
+        accuracy: streakAccuracy(streakRef.current),
+        detail: `You got through all ${trials.length} words. Streak: ${streakRef.current}.`,
+      });
+      return;
     }
+    nextIndex.current += 1;
     current.current = next;
     setTrial(next);
     setRound((value) => value + 1);
     clearTimer();
     timer.current = window.setTimeout(() => finish(next, "timeout", null), SHOW_MS);
-  }, [deck, finish]);
+  }, [trials, finish]);
 
   const answer = useCallback((saidSeen: boolean) => {
     const shown = current.current;
@@ -152,8 +176,7 @@ export default function SeenUnseenGame({ difficulty, seed, maxPoints, onComplete
     if (phase !== "ready") return;
     finished.current = false;
     streakRef.current = 0;
-    seenWords.current = [];
-    nextFresh.current = 0;
+    nextIndex.current = 0;
     setStreak(0);
     setPhase("running");
     showNext();

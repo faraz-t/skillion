@@ -7,37 +7,36 @@ import { GameResult } from "./game-result";
 import type { GameProps, Outcome } from "./types";
 
 export default function CountGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
-  const rng = useMemo(() => makeRng(`${seed}:count:${difficulty}`), [seed, difficulty]);
-  const movingCount = useMemo(() => 5 + Math.floor(rng() * 36), [rng]);
-  const stillCount = useMemo(() => 5 + Math.floor(rng() * 36), [rng]);
-  const movingDots = useMemo(
-    () => Array.from({ length: movingCount }, () => ({
+  // Everything random is built in one pass from a fresh generator, in a fixed order, so the
+  // puzzle can never depend on how many times React happens to evaluate a hook.
+  const { movingCount, stillCount, movingDots, stillDots, velocities } = useMemo(() => {
+    const rng = makeRng(`${seed}:count:${difficulty}`);
+    const movingCount = 5 + Math.floor(rng() * 36);
+    const stillCount = 5 + Math.floor(rng() * 36);
+    const movingDots = Array.from({ length: movingCount }, () => ({
       x: 24 + rng() * 312,
       y: 24 + rng() * 312,
-    })),
-    [movingCount, rng],
-  );
-  const stillDots = useMemo(
-    () => Array.from({ length: stillCount }, () => ({
+    }));
+    const stillDots = Array.from({ length: stillCount }, () => ({
       x: 24 + rng() * 312,
       y: 24 + rng() * 312,
-    })),
-    [stillCount, rng],
-  );
-  const velocities = useMemo(
-    () => movingDots.map(() => {
+    }));
+    const velocities = movingDots.map(() => {
       const angle = rng() * Math.PI * 2;
       const speed = 38 + difficulty * 6 + rng() * 24;
       return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
-    }),
-    [movingDots, rng, difficulty],
-  );
+    });
+    return { movingCount, stillCount, movingDots, stillDots, velocities };
+  }, [seed, difficulty]);
   const [phase, setPhase] = useState<"ready" | "showing" | "guessing" | "done">("ready");
   const [movingGuess, setMovingGuess] = useState("");
   const [stillGuess, setStillGuess] = useState("");
   const [movingPositions, setMovingPositions] = useState(movingDots);
   const [result, setResult] = useState<Outcome | null>(null);
   const revealTimeout = useRef<number | null>(null);
+  // Live positions/velocities of the moving dots. Mutated only inside the animation loop (never
+  // inside a state updater), so the motion is the same however often React re-runs things.
+  const motion = useRef<{ pos: Array<{ x: number; y: number }>; vel: Array<{ x: number; y: number }> } | null>(null);
   const showFor = Math.max(2400, 4000 - difficulty * 400);
 
   useEffect(() => () => {
@@ -48,27 +47,37 @@ export default function CountGame({ difficulty, seed, maxPoints, onComplete }: G
     if (phase !== "showing") return;
     let frame = 0;
     let previous = performance.now();
+    if (!motion.current) {
+      motion.current = {
+        pos: movingDots.map((dot) => ({ ...dot })),
+        vel: velocities.map((v) => ({ ...v })),
+      };
+    }
+    const sim = motion.current;
     const tick = (now: number) => {
       const dt = Math.min(0.032, (now - previous) / 1000);
       previous = now;
-      setMovingPositions((positions) => positions.map((dot, index) => {
-        let x = dot.x + velocities[index].x * dt;
-        let y = dot.y + velocities[index].y * dt;
+      sim.pos.forEach((dot, index) => {
+        const v = sim.vel[index];
+        let x = dot.x + v.x * dt;
+        let y = dot.y + v.y * dt;
         if (x < 8 || x > 352) {
-          velocities[index].x *= -1;
+          v.x *= -1;
           x = Math.max(8, Math.min(352, x));
         }
         if (y < 8 || y > 352) {
-          velocities[index].y *= -1;
+          v.y *= -1;
           y = Math.max(8, Math.min(352, y));
         }
-        return { x, y };
-      }));
+        dot.x = x;
+        dot.y = y;
+      });
+      setMovingPositions(sim.pos.map((dot) => ({ ...dot })));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, velocities]);
+  }, [phase, movingDots, velocities]);
 
   const handleAction = () => {
     if (phase === "ready") {

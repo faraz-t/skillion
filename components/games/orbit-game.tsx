@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { makeRng } from "@/lib/skillion";
 import { clamp, GameBoard } from "./game-board";
 import { GameResult } from "./game-result";
@@ -27,9 +27,11 @@ const DOT_SPEED = 112; // px/s along the ring, same on both rings
 const SWITCH_SPEED = 430; // px/s while hopping between rings
 const SPAWN_R = 208; // debris is born just outside the board
 const COUNTDOWN = 1.2;
-const SCORE_TIME_CONSTANT = 25; // seconds to approach the point ceiling
+const SCORE_TIME_CONSTANT = 19;
+const START_ANGLE = -Math.PI / 2; // seconds to approach the point ceiling
 
 const TAU = Math.PI * 2;
+const STEP = 1 / 240; // fixed simulation step, so the run is identical at any refresh rate
 
 export type Rock = {
   r: number; // distance from the planet
@@ -58,7 +60,7 @@ export function createOrbitSim(): OrbitSim {
   return {
     t: 0,
     clock: 0,
-    angle: -Math.PI / 2,
+    angle: START_ANGLE,
     radius: OUTER_R,
     target: OUTER_R,
     rocks: [],
@@ -73,7 +75,7 @@ const rockSpeed = (t: number, difficulty: number) => {
   return start + (115 - start) * (1 - Math.exp(-t / 42));
 };
 const spawnGap = (t: number, difficulty: number) =>
-  0.3 + (1.75 - difficulty * 0.09 - 0.3) * Math.exp(-t / 45);
+  0.3 + (1.75 - difficulty * 0.09 - 0.3) * Math.exp(-t / 25);
 const aimChanceAt = (t: number, difficulty: number) =>
   0.72 - (0.72 - (0.4 + difficulty * 0.02)) * Math.exp(-t / 45);
 
@@ -91,13 +93,14 @@ function spawnRock(s: OrbitSim, rng: () => number, difficulty: number) {
   const va = (rng() - 0.5) * 0.5;
   const size = 4.5 + rng() * 3.5;
   let a = rng() * TAU;
-  // Half the rocks are thrown at where the dot is going to be, so sitting still never works.
+  // Many rocks are thrown at where a dot would be if it had stayed on one ring all game, so
+  // never switching rings doesn't work. This deliberately ignores where the player actually is:
+  // every player faces exactly the same rocks at exactly the same moments.
   const aimChance = aimChanceAt(s.t, difficulty);
   if (rng() < aimChance) {
     const ring = rng() < 0.5 ? INNER_R : OUTER_R;
     const arrive = (SPAWN_R - ring) / vr;
-    const dotSpeed = DOT_SPEED / s.target;
-    const there = s.angle + dotSpeed * arrive;
+    const there = START_ANGLE + (DOT_SPEED / ring) * (s.t + arrive);
     a = there - va * arrive + (rng() - 0.5) * 0.9;
   }
   s.rocks.push({
@@ -140,8 +143,6 @@ export function stepOrbit(s: OrbitSim, dt: number, rng: () => number, difficulty
 
   const dx = Math.cos(s.angle) * s.radius;
   const dy = Math.sin(s.angle) * s.radius;
-  s.trail.push({ x: CX + dx, y: CY + dy });
-  if (s.trail.length > 16) s.trail.shift();
 
   if (!live) return;
   for (const rock of s.rocks) {
@@ -156,7 +157,9 @@ export function stepOrbit(s: OrbitSim, dt: number, rng: () => number, difficulty
 }
 
 export default function OrbitGame({ difficulty, seed, maxPoints, onComplete }: GameProps) {
-  const rng = useMemo(() => makeRng(`${seed}:orbit:${difficulty}`), [seed, difficulty]);
+  // One generator for the whole run, created once. Rocks are drawn from it in spawn order, and
+  // spawns happen on a fixed-step clock, so the sequence is the same for everyone.
+  const [rng] = useState(() => makeRng(`${seed}:orbit:${difficulty}`));
 
   const sim = useRef<OrbitSim>(createOrbitSim());
   const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
@@ -198,12 +201,19 @@ export default function OrbitGame({ difficulty, seed, maxPoints, onComplete }: G
     setPhase("running");
     const s = sim.current;
     let last = performance.now();
+    let owed = 0; // real time not yet simulated
     const tick = (now: number) => {
-      const dt = Math.max(0, Math.min(0.025, (now - last) / 1000));
+      owed += Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
-      const flip = flipQueued.current;
-      flipQueued.current = false;
-      stepOrbit(s, dt, rng, difficulty, flip);
+      while (owed >= STEP && !s.dead) {
+        owed -= STEP;
+        const flip = flipQueued.current;
+        flipQueued.current = false;
+        stepOrbit(s, STEP, rng, difficulty, flip);
+      }
+      // The dot's trail is purely cosmetic, so it follows the display rather than the sim.
+      s.trail.push({ x: CX + Math.cos(s.angle) * s.radius, y: CY + Math.sin(s.angle) * s.radius });
+      if (s.trail.length > 16) s.trail.shift();
       redraw();
       if (s.dead) {
         finish(s.t);

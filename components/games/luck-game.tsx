@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { TITLE, formatPoints } from "@/lib/skillion";
+import { STORAGE_PREFIX, formatPoints, makeRng } from "@/lib/skillion";
 import { GameBoard } from "./game-board";
 import type { GameProps } from "./types";
 
@@ -21,12 +21,20 @@ const HUB = 52;
 const SLOT = 360 / POCKETS.length;
 const SPIN_MS = 4200;
 
+/**
+ * true  → spin number n of the day lands on the same pocket for every player (derived from the
+ *         daily seed), so the whole finale is identical for everyone.
+ * false → every spin is truly random (crypto RNG), different for each player.
+ */
+const SEEDED_SPINS = true;
+
 type Color = (typeof COLORS)[number];
 type Spin = { number: number; color: Color; bet: number; on: Color; net: number };
 type Saved = {
   initial: number;
   balance: number;
   wagered: number;
+  spins: number; // spins made so far today; picks the next pocket when spins are seeded
   history: number[];
   last: Spin | null;
 };
@@ -35,6 +43,7 @@ const fresh = (initial: number): Saved => ({
   initial,
   balance: initial,
   wagered: 0,
+  spins: 0,
   history: [],
   last: null,
 });
@@ -46,6 +55,13 @@ const at = (angle: number, radius: number) => ({
   x: CX + radius * Math.sin((angle * Math.PI) / 180),
   y: CY - radius * Math.cos((angle * Math.PI) / 180),
 });
+
+function pocketFor(seed: string, spin: number) {
+  if (SEEDED_SPINS) {
+    return POCKETS[Math.floor(makeRng(`${seed}:spin-${spin}`)() * POCKETS.length)];
+  }
+  return randomPocket();
+}
 
 function randomPocket() {
   const cryptoApi = globalThis.crypto;
@@ -97,7 +113,10 @@ function readSaved(key: string, initial: number): Saved {
     "last" in saved &&
     validLast(saved.last)
   ) {
-    return saved as Saved;
+    const spins = "spins" in saved && Number.isSafeInteger(saved.spins) && (saved.spins as number) >= 0
+      ? (saved.spins as number)
+      : saved.history.length;
+    return { ...(saved as Saved), spins };
   }
   return fresh(initial);
 }
@@ -109,7 +128,7 @@ function wedgePath(index: number) {
 }
 
 export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameProps) {
-  const storageKey = `skillion-${TITLE}-v2-${seed}:luck`;
+  const storageKey = `${STORAGE_PREFIX}${seed}:luck`;
   const [saved, setSaved] = useState<Saved | null>(null);
   const [betInput, setBetInput] = useState("10");
   const [spinning, setSpinning] = useState(false);
@@ -131,8 +150,9 @@ export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameP
           setSpinAngle(settledAngle);
         }
       } catch (error) {
+        // Unreadable save: start the finale fresh rather than leaving it stuck.
         console.error("Could not load LUCK progress.", error);
-        setStorageError("Saved roulette progress could not be loaded. Reset daily progress to try again.");
+        setSaved(fresh(initial));
       }
     }, 0);
     return () => {
@@ -142,14 +162,15 @@ export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameP
     };
   }, [initial, storageKey]);
 
-  const persist = (next: Saved) => {
+  // Written the moment a bet is placed (before the wheel stops), so reloading mid-spin can't be
+  // used to dodge a result or change the bet after seeing where the wheel is heading.
+  const store = (next: Saved) => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch (error) {
       console.error("Could not save LUCK progress.", error);
       setStorageError("Your points are updated for this session, but progress could not be saved.");
     }
-    setSaved(next);
   };
 
   const placeBet = (color: Color) => {
@@ -157,7 +178,7 @@ export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameP
     const bet = Number(betInput);
     if (!Number.isSafeInteger(bet) || bet < 1 || bet > saved.balance) return;
 
-    const number = randomPocket();
+    const number = pocketFor(seed, saved.spins);
     const resultColor = colorOf(number);
     const won = resultColor === color;
     const balance = won
@@ -168,6 +189,7 @@ export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameP
       ...saved,
       balance,
       wagered: saved.wagered + bet,
+      spins: saved.spins + 1,
       history: [...saved.history, number].slice(-8),
       last: { number, color: resultColor, bet, on: color, net },
     };
@@ -177,13 +199,14 @@ export default function LuckGame({ maxPoints: initial, seed, onComplete }: GameP
     const nextAngle = angleRef.current + 360 * 5 + rotation;
     angleRef.current = nextAngle;
     pendingSaved.current = next;
+    store(next);
     setSpinning(true);
     requestAnimationFrame(() => setSpinAngle(nextAngle));
     spinTimer.current = window.setTimeout(() => {
       const settled = pendingSaved.current;
       pendingSaved.current = null;
       spinTimer.current = null;
-      if (settled) persist(settled);
+      if (settled) setSaved(settled);
       setSpinning(false);
     }, SPIN_MS + 100);
   };

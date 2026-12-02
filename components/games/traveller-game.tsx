@@ -35,7 +35,9 @@ function optimalOpenTour(cells: Cell[]): Point[] {
     const a = pointAt(from);
     for (let to = 0; to < cornerCount; to += 1) {
       const b = pointAt(to);
-      distances[from * cornerCount + to] = Math.hypot(a.x - b.x, a.y - b.y);
+      // sqrt of a sum of squares (not Math.hypot, whose last digit can differ between browsers),
+      // so tied tours are broken the same way on every device.
+      distances[from * cornerCount + to] = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
     }
   }
 

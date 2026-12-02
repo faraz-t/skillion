@@ -8,9 +8,10 @@ import {
   UNLOCK_THRESHOLDS,
   buildDailyGames,
   formatPoints,
+  getDailyNumber,
   getDailySeed,
   ROW_VALUES,
-  TITLE,
+  STORAGE_PREFIX,
   type CellResult,
   type GameDefinition,
 } from "@/lib/skillion";
@@ -41,26 +42,20 @@ function difficultyOf(index: number) {
   return index < 25 ? rowOf(index) : 4;
 }
 
-// How many times the player has reset today's grid. Every reset bumps it, and it feeds the RNG
-// seed (`<date>:order-<n>`), so a reset deals a genuinely new grid. It has to survive a page
-// refresh, otherwise a refresh falls back to order 0 and you get the original grid back. This key
-// deliberately doesn't start with `skillion-${TITLE}-`, so wiping progress never wipes it.
-const orderKey = (date: string) => `skillion-meta-order-${date}`;
-
-function readGridOrder(date: string) {
-  try {
-    const value = Number.parseInt(localStorage.getItem(orderKey(date)) ?? "0", 10);
-    return Number.isFinite(value) && value > 0 ? value : 0;
-  } catch {
-    return 0;
-  }
+function isCellResult(value: unknown): value is CellResult | null {
+  if (value === null) return true;
+  if (typeof value !== "object") return false;
+  const cell = value as Record<string, unknown>;
+  return typeof cell.points === "number" && typeof cell.accuracy === "number";
 }
 
 export default function SkillionGame() {
+  // The date key (YYYY-MM-DD, UTC) is the one and only seed for the whole day: the game order,
+  // and every puzzle inside every game, is derived from it, so all players see the same thing.
   const [seed, setSeed] = useState("");
-  const [gridOrder, setGridOrder] = useState(0);
-  const runSeed = seed ? `${seed}:order-${gridOrder}` : "";
-  const storageKey = `skillion-${TITLE}-v2-${runSeed}`;
+  const runSeed = seed;
+  const dailyNumber = seed ? getDailyNumber(seed) : 0;
+  const storageKey = `${STORAGE_PREFIX}${seed}`;
   const games = useMemo(
     () => (runSeed ? buildDailyGames(runSeed) : []),
     [runSeed],
@@ -70,14 +65,11 @@ export default function SkillionGame() {
   // false = pre-game intro screen, true = the game itself is running.
   const [playing, setPlaying] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [confirmingReset, setConfirmingReset] = useState(false);
   const [sheet, setSheet] = useState<SheetKind | null>(null);
-  const resetTimer = useRef<number | null>(null);
   const unlockTimers = useRef<number[]>([]);
   const [rowUnlockAnimations, setRowUnlockAnimations] = useState(initialRowUnlockAnimations);
 
   useEffect(() => () => {
-    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
     unlockTimers.current.forEach(window.clearTimeout);
   }, []);
 
@@ -114,29 +106,55 @@ export default function SkillionGame() {
     setActiveIndex(index);
   };
 
+  // Pick today's date on mount, and again if the page is left open past 00:00 UTC. The switch
+  // waits until no game is open, so a run in progress is never pulled out from under the player.
+  const busyRef = useRef(false);
+  busyRef.current = activeIndex !== null;
+  const seedRef = useRef("");
   useEffect(() => {
-    // Seed and reset counter are set together so the grid is only ever built once, with the
-    // right seed, instead of flashing the order-0 grid before switching.
-    const timeout = window.setTimeout(() => {
-      const date = getDailySeed();
-      setGridOrder(readGridOrder(date));
-      setSeed(date);
-    }, 0);
-    return () => window.clearTimeout(timeout);
+    const sync = () => {
+      const today = getDailySeed();
+      const current = seedRef.current;
+      if (current === today) return;
+      if (current && busyRef.current) return;
+      if (current) {
+        // New day: clear the old day's board straight away; the new day's saved progress (if
+        // any) is loaded by the effect below once the new seed is in place.
+        unlockTimers.current.forEach(window.clearTimeout);
+        unlockTimers.current = [];
+        setRowUnlockAnimations(initialRowUnlockAnimations());
+        setCells(new Array<CellResult | null>(26).fill(null));
+      }
+      seedRef.current = today;
+      setSeed(today);
+    };
+    const first = window.setTimeout(sync, 0);
+    const interval = window.setInterval(sync, 10000);
+    const onVisible = () => { if (!document.hidden) sync(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", sync);
+    };
   }, []);
 
   useEffect(() => {
-    if (!runSeed) return;
+    if (!seed) return;
     const timeout = window.setTimeout(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-        if (Array.isArray(saved) && saved.length === 26) setCells(saved);
+        const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+        if (Array.isArray(saved) && saved.length === 26 && saved.every(isCellResult)) {
+          setCells(saved);
+        }
       } catch {
         // Progress remains in memory if browser storage is unavailable.
       }
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [runSeed, storageKey]);
+  }, [seed, storageKey]);
 
   const skillPoints = cells.slice(0, 25).reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
   const total = cells[25]?.points ?? skillPoints;
@@ -158,34 +176,6 @@ export default function SkillionGame() {
     return Math.max(0, Math.min(1, (skillPoints - from) / (to - from)));
   };
   const shareAvailable = finaleComplete || (!hasPlayableSkillGame && !isUnlocked(5));
-
-  const resetProgress = () => {
-    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
-    // First press arms the button, second press (within 3s) actually erases progress.
-    if (!confirmingReset) {
-      setConfirmingReset(true);
-      resetTimer.current = window.setTimeout(() => setConfirmingReset(false), 3000);
-      return;
-    }
-    setConfirmingReset(false);
-    unlockTimers.current.forEach(window.clearTimeout);
-    unlockTimers.current = [];
-    setRowUnlockAnimations(initialRowUnlockAnimations());
-    const next = new Array<CellResult | null>(26).fill(null);
-    setCells(next);
-    const nextOrder = gridOrder + 1;
-    setGridOrder(nextOrder);
-    setActiveIndex(null);
-    try {
-      localStorage.setItem(orderKey(seed), String(nextOrder));
-      for (let i = localStorage.length - 1; i >= 0; i -= 1) {
-        const key = localStorage.key(i);
-        if (key?.startsWith(`skillion-${TITLE}-`)) localStorage.removeItem(key);
-      }
-    } catch {
-      // The in-memory reset still completes if browser storage is unavailable.
-    }
-  };
 
   const saveResult = (index: number, accuracy: number) => {
     const points = Math.round((maxOf(index) * accuracy) / 10) * 10;
@@ -250,15 +240,22 @@ export default function SkillionGame() {
         ? FINALE_GAME
         : games[activeIndex];
 
-  const shareText = `SKILLION ${seed}\n${Array.from({ length: 5 }, (_, row) =>
-    Array.from({ length: 5 }, (_, column) => {
-      const cell = cells[row * 5 + column];
-      if (!cell) return "⬛";
-      if (cell.accuracy >= 0.8) return "🟩";
-      if (cell.accuracy >= 0.45) return "🟨";
-      return "🟥";
-    }).join("")
-  ).join("\n")}\n${finaleComplete ? "⭐⭐⭐⭐⭐" : "◻️◻️◻️◻️◻️"}\n${formatPoints(total)} / 1,000,000`;
+  const shareText = [
+    `SKILLION #${dailyNumber}`,
+    seed,
+    ...Array.from({ length: 5 }, (_, row) =>
+      Array.from({ length: 5 }, (_, column) => {
+        const cell = cells[row * 5 + column];
+        if (!cell) return "⬛";
+        if (cell.accuracy >= 0.8) return "🟩";
+        if (cell.accuracy >= 0.45) return "🟨";
+        return "🟥";
+      }).join(""),
+    ),
+    finaleComplete ? "⭐⭐⭐⭐⭐" : "◻️◻️◻️◻️◻️",
+    `${formatPoints(total)} / 1,000,000`,
+    "https://skillion.cc",
+  ].join("\n");
 
   const ActiveGameComponent = activeGame ? GAME_COMPONENTS[activeGame.type as AnyGameType] : null;
 
@@ -271,8 +268,7 @@ export default function SkillionGame() {
           <span className="brand-mark" aria-hidden="true">✶</span>
         </div>
         <div className="game-meta">
-          {/* <span>Daily {seed}</span> */}
-          <span>TESTING MODE</span>
+          <span>{seed ? `DAILY #${dailyNumber} - ${seed}` : "\u00A0"}</span>
           <span><strong>{formatPoints(total)}</strong> / 1,000,000</span>
         </div>
       </header>
@@ -315,7 +311,7 @@ export default function SkillionGame() {
             {row < 5
               ? Array.from({ length: 5 }, (_, column) => {
                   const index = row * 5 + column;
-                  const game = games[index] ?? GAME_POOL[index % GAME_POOL.length];
+                  const game = games[index] ?? { type: GAME_POOL[0].type, name: "" };
                   const open = isOpen(index);
                   const result = cells[index];
                   const state = result ? "done" : open ? "open" : "locked";
@@ -374,13 +370,6 @@ export default function SkillionGame() {
           title="Patch notes"
         >
           <ScrollText size={18} strokeWidth={1.8} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={`reset-button${confirmingReset ? " confirming" : ""}`}
-          onClick={resetProgress}
-        >
-          {confirmingReset ? "tap again" : "reset"}
         </button>
         <button
           type="button"
