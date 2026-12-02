@@ -87,7 +87,7 @@ export default function SweetSpotGame({ difficulty, seed, maxPoints, onComplete 
   );
 
   const board = (
-    <GameBoard label="Sweet spot" onPointerDown={running ? stop : undefined}>
+    <GameBoard label="Sweet Spot" onPointerDown={running ? stop : undefined}>
       <rect x={X0} y={Y - 28} width={X1 - X0} height="56" className="zone-red" />
       {zone(3.2, "zone-yellow")}
       {zone(2, "zone-lime")}

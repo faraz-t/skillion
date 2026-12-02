@@ -243,34 +243,81 @@ input {
 }
 
 .row-lock-token {
+  display: block;
+  transform-origin: 70% 50%;
+}
+
+.row-lock-token-y {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 3px;
-  transform-origin: center;
+  transform-origin: 70% 50%;
 }
 
-.row-lock-flash .row-lock-token {
-  animation: unlock-flash 240ms ease-out both;
+.row-lock-flash,
+.row-lock-fall {
+  z-index: 20;
 }
 
+/* Beat 1: the lock clicks open. The shackle icon swaps in with a little wobble and a glint. */
+.row-lock-flash .unlock-icon {
+  transform-origin: 70% 90%;
+  animation: unlock-click 420ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+.row-lock-flash .row-lock-token-y {
+  animation: unlock-glint 420ms ease-out both;
+}
+
+/*
+ * Beat 2: it pops off the wall like a pin. One ballistic path (constant sideways speed, a quick
+ * upward kick, then gravity) sampled into keyframes, ending well below the screen.
+ */
 .row-lock-fall .row-lock-token {
-  animation: unlock-fall 850ms cubic-bezier(0.55, 0.05, 0.85, 0.35) forwards;
+  animation: unlock-pop 1150ms linear forwards;
   pointer-events: none;
 }
 
-@keyframes unlock-flash {
-  0% { filter: brightness(1); transform: scale(1); }
-  45% { filter: brightness(3); transform: scale(1.3); }
-  100% { filter: brightness(1.8); transform: scale(1.05); }
+@keyframes unlock-click {
+  0% { transform: rotate(-16deg) translateY(2px) scale(0.85); }
+  35% { transform: rotate(12deg) translateY(-3px) scale(1.25); }
+  65% { transform: rotate(-5deg) translateY(0) scale(1.05); }
+  100% { transform: rotate(0) translateY(0) scale(1); }
 }
 
-@keyframes unlock-fall {
-  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
-  14% { transform: translate3d(calc(var(--fall-x) * 0.3), -14px, 0) rotate(-2deg); }
-  30% { transform: translate3d(calc(var(--fall-x) * 0.8), -3px, 0) rotate(1deg); }
-  62% { transform: translate3d(calc(var(--fall-x) * 0.55), 30px, 0) rotate(-3deg); }
-  100% { opacity: 0; transform: translate3d(var(--fall-x), 110vh, 0) rotate(7deg); }
+@keyframes unlock-glint {
+  0% { filter: brightness(1); }
+  35% { filter: brightness(2.4); }
+  100% { filter: brightness(1.3); }
+}
+
+@keyframes unlock-pop {
+  0% { transform: translate(calc(var(--fall-x) * 0.0000), 0.0px) rotate(calc(var(--spin) * 0.0deg)); }
+  4.17% { transform: translate(calc(var(--fall-x) * 0.0417), -18.1px) rotate(calc(var(--spin) * 7.1deg)); }
+  8.33% { transform: translate(calc(var(--fall-x) * 0.0833), -30.8px) rotate(calc(var(--spin) * 14.2deg)); }
+  12.5% { transform: translate(calc(var(--fall-x) * 0.1250), -38.1px) rotate(calc(var(--spin) * 21.2deg)); }
+  16.67% { transform: translate(calc(var(--fall-x) * 0.1667), -40.0px) rotate(calc(var(--spin) * 28.3deg)); }
+  20.83% { transform: translate(calc(var(--fall-x) * 0.2083), -36.5px) rotate(calc(var(--spin) * 35.4deg)); }
+  25% { transform: translate(calc(var(--fall-x) * 0.2500), -27.5px) rotate(calc(var(--spin) * 42.5deg)); }
+  29.17% { transform: translate(calc(var(--fall-x) * 0.2917), -13.1px) rotate(calc(var(--spin) * 49.6deg)); }
+  33.33% { transform: translate(calc(var(--fall-x) * 0.3333), 6.7px) rotate(calc(var(--spin) * 56.7deg)); }
+  37.5% { transform: translate(calc(var(--fall-x) * 0.3750), 31.9px) rotate(calc(var(--spin) * 63.8deg)); }
+  41.67% { transform: translate(calc(var(--fall-x) * 0.4167), 62.5px) rotate(calc(var(--spin) * 70.8deg)); }
+  45.83% { transform: translate(calc(var(--fall-x) * 0.4583), 98.5px) rotate(calc(var(--spin) * 77.9deg)); }
+  50% { transform: translate(calc(var(--fall-x) * 0.5000), 140.0px) rotate(calc(var(--spin) * 85.0deg)); }
+  54.17% { transform: translate(calc(var(--fall-x) * 0.5417), 186.9px) rotate(calc(var(--spin) * 92.1deg)); }
+  58.33% { transform: translate(calc(var(--fall-x) * 0.5833), 239.2px) rotate(calc(var(--spin) * 99.2deg)); }
+  62.5% { transform: translate(calc(var(--fall-x) * 0.6250), 296.9px) rotate(calc(var(--spin) * 106.2deg)); }
+  66.67% { transform: translate(calc(var(--fall-x) * 0.6667), 360.0px) rotate(calc(var(--spin) * 113.3deg)); }
+  70.83% { transform: translate(calc(var(--fall-x) * 0.7083), 428.5px) rotate(calc(var(--spin) * 120.4deg)); }
+  75% { transform: translate(calc(var(--fall-x) * 0.7500), 502.5px) rotate(calc(var(--spin) * 127.5deg)); }
+  79.17% { transform: translate(calc(var(--fall-x) * 0.7917), 581.9px) rotate(calc(var(--spin) * 134.6deg)); }
+  83.33% { transform: translate(calc(var(--fall-x) * 0.8333), 666.7px) rotate(calc(var(--spin) * 141.7deg)); }
+  87.5% { transform: translate(calc(var(--fall-x) * 0.8750), 756.9px) rotate(calc(var(--spin) * 148.8deg)); }
+  91.67% { transform: translate(calc(var(--fall-x) * 0.9167), 852.5px) rotate(calc(var(--spin) * 155.8deg)); }
+  95.83% { transform: translate(calc(var(--fall-x) * 0.9583), 953.5px) rotate(calc(var(--spin) * 162.9deg)); }
+  100% { transform: translate(calc(var(--fall-x) * 1.0000), 1060.0px) rotate(calc(var(--spin) * 170.0deg)); }
 }
 
 .row-lock-0 { --lock-color: #77a75b; }
@@ -842,94 +889,47 @@ input {
   grid-template-columns: 1fr;
 }
 
-/* ---- prismatic ---- */
-.prism-cell {
-  fill: rgba(255, 255, 255, 0.025);
-  stroke: rgba(255, 255, 255, 0.12);
-  stroke-width: 1;
-}
+/* ---- seen unseen ---- */
 
-.prism-frame {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.5);
-  stroke-width: 1.5;
-  pointer-events: none;
-}
-
-.prism-beam,
-.prism-beam-soft {
-  fill: none;
-  stroke: var(--blue);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-  transition: stroke 0.2s;
-}
-
-.prism-beam { stroke-width: 3; }
-
-.prism-beam-soft {
-  stroke-width: 10;
-  opacity: 0.16;
-}
-
-.prism-beam.reached,
-.prism-beam-soft.reached {
-  stroke: var(--good);
-}
-
-.prism-mirror-control {
-  cursor: pointer;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.prism-mirror-tile {
-  fill: rgba(255, 255, 255, 0.06);
-  stroke: rgba(255, 255, 255, 0.26);
-  stroke-width: 1;
-  transition: fill 0.15s, stroke 0.15s;
-}
-
-.prism-mirror-control:hover .prism-mirror-tile,
-.prism-mirror-control:focus-visible .prism-mirror-tile {
-  fill: rgba(255, 255, 255, 0.14);
-  stroke: #fff;
-}
-
-.prism-mirror {
-  transition: transform 0.22s cubic-bezier(0.3, 0.7, 0.3, 1);
-  pointer-events: none;
-}
-
-.prism-mirror-bar {
-  stroke: #fff;
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-
-.prism-miss {
-  fill: none;
-  stroke: var(--danger);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-
-.prism-source {
-  fill: #fff;
-}
-
-.prism-target {
-  fill: #000;
-  stroke: rgba(255, 255, 255, 0.7);
+.seen-field {
+  fill: #121214;
+  stroke: rgba(243, 236, 226, 0.22);
   stroke-width: 2;
-  transition: fill 0.2s, stroke 0.2s;
 }
 
-.prism-target.lit {
-  fill: var(--good);
-  stroke: var(--good);
+.seen-word {
+  fill: #f3ece2;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.seen-word.revealed { fill: #e0705f; }
+
+.seen-dots {
+  fill: #f3ece2;
+  fill-opacity: 0.3;
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.seen-streak {
+  fill: #b9e800;
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.seen-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.seen-buttons .primary-button {
+  width: 100%;
 }
 
 /* ---- luck ---- */
@@ -1207,7 +1207,7 @@ input {
 
 /* ---- controls: a floating dock along the bottom edge ---- */
 
-.stage .game-content > :where(.primary-button, .input-pair, .chip-grid, .button-row, .guess-input, .game-hint, .lazers-skip-button) {
+.stage .game-content > :where(.primary-button, .input-pair, .chip-grid, .button-row, .seen-buttons, .guess-input, .game-hint, .lazers-skip-button) {
   position: relative;
   z-index: 3;
   flex: 1 1 100%;

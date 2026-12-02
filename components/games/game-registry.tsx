@@ -19,7 +19,7 @@ import OrbitGame from "./orbit-game";
 import RingsGame from "./rings-game";
 import PerimeterGame from "./perimeter-game";
 import PillarGame from "./pillar-game";
-import PrismaticGame from "./prismatic-game";
+import SeenUnseenGame from "./seen-unseen-game";
 import ReactionGame from "./reaction-game";
 import SonarGame from "./sonar-game";
 import SplitGame from "./split-game";
@@ -56,7 +56,7 @@ export const GAME_COMPONENTS: Record<AnyGameType, ComponentType<GameProps>> = {
   reaction: ReactionGame,
   convergence: ConvergenceGame,
   hovercraft: HovercraftGame,
-  prismatic: PrismaticGame,
+  "seen-unseen": SeenUnseenGame,
   pillar: PillarGame,
   luck: LuckGame,
 };

@@ -70,7 +70,7 @@ export default function ColorGame({ difficulty, seed, maxPoints, onComplete }: G
   let board;
   if (result) {
     board = (
-      <GameBoard label="Color match">
+      <GameBoard label="Color Match">
         <rect x="0" y="-90" width="180" height="524" fill={hex(target)} />
         <rect x="180" y="-90" width="180" height="524" fill={hex(guess)} />
         <text x="90" y="40" textAnchor="middle" className="swatch-label" fill={readable(target)}>Target</text>
@@ -81,14 +81,14 @@ export default function ColorGame({ difficulty, seed, maxPoints, onComplete }: G
     );
   } else if (phase === "showing") {
     board = (
-      <GameBoard label="Color match">
+      <GameBoard label="Color Match">
         <rect x="0" y="-90" width="360" height="524" fill={hex(target)} />
       </GameBoard>
     );
   } else if (phase === "guessing") {
     board = (
       <GameBoard
-        label="Color match"
+        label="Color Match"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           const p = boardPoint(event.currentTarget, event);
@@ -126,7 +126,7 @@ export default function ColorGame({ difficulty, seed, maxPoints, onComplete }: G
     );
   } else {
     board = (
-      <GameBoard label="Color match">
+      <GameBoard label="Color Match">
         {null}
       </GameBoard>
     );

@@ -74,8 +74,8 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
   hovercraft: {
     how: "Tap to jump and grab as many yellow dots as you can before time runs out.",
   },
-  prismatic: {
-    how: "Tap the mirrors to rotate them and guide a beam through the grid into the target. Less rotations = higher score.",
+  "seen-unseen": {
+    how: "Words flash one at a time. Tap Seen or Unseen within 2 seconds: has this word shown up before? Build the longest streak you can; one mistake ends the run, and each extra answer is worth a bit less than the last.",
   },
   pillar: {
     how: "Drop the sliding row onto the tower as accurately as possible.",

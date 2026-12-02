@@ -22,7 +22,7 @@ export type GameType =
   | "reaction"
   | "convergence"
   | "hovercraft"
-  | "prismatic"
+  | "seen-unseen"
   | "pillar"
   | "luck";
 
@@ -53,9 +53,9 @@ export const GAME_POOL: GameDefinition[] = [
   { type: "wheel", name: "Skyline" },
   { type: "tempo", name: "Heartbeat" },
   { type: "orbit", name: "Orbit" },
-  { type: "sweet-spot", name: "Sweet spot" },
+  { type: "sweet-spot", name: "Sweet Spot" },
   { type: "perimeter", name: "Perimeter" },
-  { type: "color", name: "Color match" },
+  { type: "color", name: "Color Match" },
   { type: "landing", name: "Crash Landing" },
   { type: "lazers", name: "Lazer Tag" },
   { type: "traveller", name: "Traveller" },
@@ -66,7 +66,7 @@ export const GAME_POOL: GameDefinition[] = [
   { type: "reaction", name: "Reaction" },
   { type: "convergence", name: "Convergence" },
   { type: "hovercraft", name: "Hovercraft" },
-  { type: "prismatic", name: "Prismatic" },
+  { type: "seen-unseen", name: "Seen Unseen" },
   { type: "pillar", name: "Pillar" },
 ];
 

@@ -194,20 +194,12 @@ export default function SkillionGame() {
     const nextSkillPoints = next.slice(0, 25).reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
     UNLOCK_THRESHOLDS.forEach((threshold, row) => {
       if (skillPoints >= threshold || nextSkillPoints < threshold) return;
-      const fallX = Math.round((Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 12));
+      const fallX = Math.round((Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 50));
       setRowUnlockAnimations((current) =>
         current.map((animation, currentRow) =>
           currentRow === row ? { phase: "waiting", fallX } : animation,
         ),
       );
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setRowUnlockAnimations((current) =>
-          current.map((animation, currentRow) =>
-            currentRow === row ? { ...animation, phase: "gone" } : animation,
-          ),
-        );
-        return;
-      }
       unlockTimers.current.push(window.setTimeout(() => {
         setRowUnlockAnimations((current) =>
           current.map((animation, currentRow) =>
@@ -226,8 +218,8 @@ export default function SkillionGame() {
                 currentRow === row ? { ...animation, phase: "gone" } : animation,
               ),
             );
-          }, 850));
-        }, 240));
+          }, 1150));
+        }, 420));
       }, 1300));
     });
     setCells(next);
@@ -308,14 +300,16 @@ export default function SkillionGame() {
           <div className="game-row" key={row}>
             <div
               className={`row-lock row-lock-${row} ${tokenClass} row-lock-${animation.phase}`}
-              style={{ "--fill": gaugeFill(row), "--fall-x": `${animation.fallX}px` } as React.CSSProperties}
+              style={{ "--fill": gaugeFill(row), "--fall-x": `${animation.fallX}px`, "--spin": animation.fallX < 0 ? -1 : 1 } as React.CSSProperties}
               title={isUnlocked(row) ? undefined : `Score ${formatPoints(UNLOCK_THRESHOLDS[row])} to unlock this row`}
             >
               <span className="row-lock-token">
-                {animation.phase === "flash" || animation.phase === "fall"
-                  ? <Unlock className="unlock-icon" aria-hidden="true" />
-                  : <span className="lock-icon" aria-hidden="true" />}
-                <span className="lock-label">{shortPoints(UNLOCK_THRESHOLDS[row])}</span>
+                <span className="row-lock-token-y">
+                  {animation.phase === "flash" || animation.phase === "fall"
+                    ? <Unlock className="unlock-icon" aria-hidden="true" />
+                    : <span className="lock-icon" aria-hidden="true" />}
+                  <span className="lock-label">{shortPoints(UNLOCK_THRESHOLDS[row])}</span>
+                </span>
               </span>
             </div>
             {row < 5

@@ -50,6 +50,17 @@ function PatchNotes() {
   return (
     <>
       <h3>
+        Version 0.3 <time>Dec 2, 2026</time>
+      </h3>
+      <ul>
+        <li>New minigames added: <strong>Crash Landing, Seen Unseen.</strong></li>
+        <li>Removed minigames: <strong>Ricochet, Prismatic.</strong></li>
+        <li><strong>Orbit:</strong> Asteroids now gets faster and more frequent over time.</li>
+        <li><strong>Waterfall:</strong> The water now flows at a constant speed relative to volume.</li>
+        <li><strong>Convergence:</strong> Scoring system is now more difficult.</li>
+        <li>Added a fancy unlocking animation for each row.</li>
+      </ul>
+      <h3>
         Version 0.2 <time>Nov 30, 2026</time>
       </h3>
       <ul>
