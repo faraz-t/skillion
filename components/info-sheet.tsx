@@ -53,8 +53,8 @@ function PatchNotes() {
         Version 1.0 <time>Dec 2, 2026</time>
       </h3>
       <ul>
-        <li>Skillion is no longer in testing mode!</li>
-        <li>Began daily mode: today is Daily #1.</li>
+        <li>Skillion is no longer in testing mode! Today is Daily #1.</li>
+        <li>Removed the 26th minigame (temporarily?)</li>
       </ul>
       <h3>
         Version 0.3 <time>Dec 2, 2026</time>
@@ -111,8 +111,8 @@ function About() {
         reaction time, memory, and pattern recognition.
       </p>
       <p>
-        The goal is to unlock each row by scoring
-        enough points in the minigames, and ultimately unlock the final minigame.
+        The goal is to unlock each row by scoring enough points in the minigames and complete all
+        25 games.
       </p>
       <p>
         This game is designed to be challenging, and to encourage players to play every day and

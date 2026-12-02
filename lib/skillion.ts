@@ -39,7 +39,7 @@ export type CellResult = {
 export const TITLE = "Million Grid";
 export const ROW_VALUES = [30000, 35000, 40000, 45000, 50000];
 export const FINALE_VALUE = 100000;
-export const UNLOCK_THRESHOLDS = [0, 100000, 200000, 400000, 600000, 800000];
+export const UNLOCK_THRESHOLDS = [0, 100000, 200000, 400000, 600000];
 export const SHAPE = 2;
 
 export const GAME_POOL: GameDefinition[] = [

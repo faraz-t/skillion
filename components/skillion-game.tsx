@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  FINALE_GAME,
-  FINALE_VALUE,
   GAME_POOL,
   UNLOCK_THRESHOLDS,
   buildDailyGames,
@@ -24,22 +22,22 @@ type UnlockPhase = "idle" | "waiting" | "flash" | "fall" | "gone";
 type RowUnlockAnimation = { phase: UnlockPhase; fallX: number };
 
 const initialRowUnlockAnimations = (): RowUnlockAnimation[] =>
-  Array.from({ length: 6 }, () => ({ phase: "idle", fallX: 0 }));
+  Array.from({ length: 5 }, () => ({ phase: "idle", fallX: 0 }));
 
 function shortPoints(value: number) {
   return value >= 1000 ? `${+(value / 1000).toFixed(1)}k` : String(value);
 }
 
 function rowOf(index: number) {
-  return index < 25 ? Math.floor(index / 5) : 5;
+  return Math.floor(index / 5);
 }
 
 function maxOf(index: number) {
-  return index < 25 ? ROW_VALUES[rowOf(index)] : FINALE_VALUE;
+  return ROW_VALUES[rowOf(index)];
 }
 
 function difficultyOf(index: number) {
-  return index < 25 ? rowOf(index) : 4;
+  return rowOf(index);
 }
 
 function isCellResult(value: unknown): value is CellResult | null {
@@ -60,7 +58,7 @@ export default function SkillionGame() {
     () => (runSeed ? buildDailyGames(runSeed) : []),
     [runSeed],
   );
-  const [cells, setCells] = useState<Array<CellResult | null>>(() => new Array(26).fill(null));
+  const [cells, setCells] = useState<Array<CellResult | null>>(() => new Array(25).fill(null));
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   // false = pre-game intro screen, true = the game itself is running.
   const [playing, setPlaying] = useState(false);
@@ -94,7 +92,7 @@ export default function SkillionGame() {
   // Starting from the intro screen also presses the game's own "start" button (Show the dots,
   // Spin, Launch…), so the player doesn't have to press start twice.
   useEffect(() => {
-    if (!playing || activeIndex === 25) return;
+    if (!playing) return;
     const frame = requestAnimationFrame(() => {
       stageRef.current?.querySelector<HTMLButtonElement>("[data-start]")?.click();
     });
@@ -123,7 +121,7 @@ export default function SkillionGame() {
         unlockTimers.current.forEach(window.clearTimeout);
         unlockTimers.current = [];
         setRowUnlockAnimations(initialRowUnlockAnimations());
-        setCells(new Array<CellResult | null>(26).fill(null));
+        setCells(new Array<CellResult | null>(25).fill(null));
       }
       seedRef.current = today;
       setSeed(today);
@@ -146,8 +144,12 @@ export default function SkillionGame() {
     const timeout = window.setTimeout(() => {
       try {
         const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-        if (Array.isArray(saved) && saved.length === 26 && saved.every(isCellResult)) {
-          setCells(saved);
+        if (
+          Array.isArray(saved) &&
+          (saved.length === 25 || saved.length === 26) &&
+          saved.every(isCellResult)
+        ) {
+          setCells(saved.slice(0, 25));
         }
       } catch {
         // Progress remains in memory if browser storage is unavailable.
@@ -156,15 +158,11 @@ export default function SkillionGame() {
     return () => window.clearTimeout(timeout);
   }, [seed, storageKey]);
 
-  const skillPoints = cells.slice(0, 25).reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
-  const total = cells[25]?.points ?? skillPoints;
+  const skillPoints = cells.reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
+  const total = skillPoints;
   const isUnlocked = (row: number) => skillPoints >= UNLOCK_THRESHOLDS[row];
-  const isOpen = (index: number) =>
-    index === 25
-      ? !cells[25] && cells.slice(0, 25).every(Boolean) && isUnlocked(5)
-      : !cells[index] && isUnlocked(rowOf(index));
-  const finaleComplete = Boolean(cells[25]);
-  const hasPlayableSkillGame = cells.slice(0, 25).some(
+  const isOpen = (index: number) => !cells[index] && isUnlocked(rowOf(index));
+  const hasPlayableGame = cells.some(
     (cell, index) => !cell && isUnlocked(rowOf(index)),
   );
   // The left gutter is a ruler: row r's band fills as skill points travel from its threshold
@@ -172,16 +170,16 @@ export default function SkillionGame() {
   const skillMax = ROW_VALUES.reduce((sum, value) => sum + value, 0) * 5;
   const gaugeFill = (row: number) => {
     const from = UNLOCK_THRESHOLDS[row];
-    const to = row < 5 ? UNLOCK_THRESHOLDS[row + 1] : skillMax;
+    const to = row < UNLOCK_THRESHOLDS.length - 1 ? UNLOCK_THRESHOLDS[row + 1] : skillMax;
     return Math.max(0, Math.min(1, (skillPoints - from) / (to - from)));
   };
-  const shareAvailable = finaleComplete || (!hasPlayableSkillGame && !isUnlocked(5));
+  const shareAvailable = !hasPlayableGame;
 
   const saveResult = (index: number, accuracy: number) => {
     const points = Math.round((maxOf(index) * accuracy) / 10) * 10;
     const next = [...cells];
     next[index] = { points, accuracy };
-    const nextSkillPoints = next.slice(0, 25).reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
+    const nextSkillPoints = next.reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
     UNLOCK_THRESHOLDS.forEach((threshold, row) => {
       if (skillPoints >= threshold || nextSkillPoints < threshold) return;
       const fallX = Math.round((Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 50));
@@ -221,24 +219,8 @@ export default function SkillionGame() {
     setActiveIndex(null);
   };
 
-  const saveFinalScore = (points: number) => {
-    const next = [...cells];
-    next[25] = { points, accuracy: skillPoints > 0 ? Math.min(points / skillPoints, 1) : 0 };
-    setCells(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // The final score remains visible in memory if browser storage is unavailable.
-    }
-    setActiveIndex(null);
-  };
-
-  const activeGame: GameDefinition | null =
-    activeIndex === null
-      ? null
-      : activeIndex === 25
-        ? FINALE_GAME
-        : games[activeIndex];
+  // Luck remains implemented and registered, but is temporarily omitted from the daily run.
+  const activeGame: GameDefinition | null = activeIndex === null ? null : games[activeIndex];
 
   const shareText = [
     `SKILLION #${dailyNumber}`,
@@ -252,7 +234,6 @@ export default function SkillionGame() {
         return "🟥";
       }).join(""),
     ),
-    finaleComplete ? "⭐⭐⭐⭐⭐" : "◻️◻️◻️◻️◻️",
     `${formatPoints(total)} / 1,000,000`,
     "https://skillion.cc",
   ].join("\n");
@@ -287,7 +268,7 @@ export default function SkillionGame() {
       )}
 
       <section className="game-grid" aria-label="Daily game grid">
-        {Array.from({ length: 6 }, (_, row) => {
+        {Array.from({ length: 5 }, (_, row) => {
           const animation = rowUnlockAnimations[row];
           const tokenClass = animation.phase === "gone" || (isUnlocked(row) && animation.phase === "idle")
             ? "row-lock-open"
@@ -308,54 +289,39 @@ export default function SkillionGame() {
                 </span>
               </span>
             </div>
-            {row < 5
-              ? Array.from({ length: 5 }, (_, column) => {
-                  const index = row * 5 + column;
-                  const game = games[index] ?? { type: GAME_POOL[0].type, name: "" };
-                  const open = isOpen(index);
-                  const result = cells[index];
-                  const state = result ? "done" : open ? "open" : "locked";
-                  return (
-                    <button
-                      type="button"
-                      key={index}
-                      className={`game-tile ${state}`}
-                      style={{
-                        "--image-x": `${column * 25}%`,
-                        "--image-y": `${row * 25}%`,
-                      } as React.CSSProperties}
-                      disabled={!open}
-                      onClick={() => openGame(index)}
-                      title={`${game.name}: up to ${formatPoints(maxOf(index))} points`}
-                    >
-                      <span className="tile-name">{game.name}</span>
-                      <span className="tile-score">
-                        {result ? (
-                          <>
-                            {shortPoints(result.points)}
-                            <i>/{shortPoints(maxOf(index))}</i>
-                          </>
-                        ) : (
-                          shortPoints(maxOf(index))
-                        )}
-                      </span>
-                    </button>
-                  );
-                })
-              : (() => {
-                  const open = isOpen(25);
-                  const result = cells[25];
-                  return (
-                    <button
-                      type="button"
-                      className={`game-tile finale ${result ? "done" : open ? "open" : "locked"}`}
-                      disabled={!open}
-                      onClick={() => openGame(25)}
-                    >
-                      <span className="tile-name">{result ? FINALE_GAME.name : "???"}</span>
-                    </button>
-                  );
-                })()}
+            {Array.from({ length: 5 }, (_, column) => {
+              const index = row * 5 + column;
+              const game = games[index] ?? { type: GAME_POOL[0].type, name: "" };
+              const open = isOpen(index);
+              const result = cells[index];
+              const state = result ? "done" : open ? "open" : "locked";
+              return (
+                <button
+                  type="button"
+                  key={index}
+                  className={`game-tile ${state}`}
+                  style={{
+                    "--image-x": `${column * 25}%`,
+                    "--image-y": `${row * 25}%`,
+                  } as React.CSSProperties}
+                  disabled={!open}
+                  onClick={() => openGame(index)}
+                  title={`${game.name}: up to ${formatPoints(maxOf(index))} points`}
+                >
+                  <span className="tile-name">{game.name}</span>
+                  <span className="tile-score">
+                    {result ? (
+                      <>
+                        {shortPoints(result.points)}
+                        <i>/{shortPoints(maxOf(index))}</i>
+                      </>
+                    ) : (
+                      shortPoints(maxOf(index))
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           );
         })}
@@ -402,11 +368,8 @@ export default function SkillionGame() {
                   key={`${runSeed}:cell-${activeIndex}`}
                   difficulty={difficultyOf(activeIndex)}
                   seed={`${runSeed}:cell-${activeIndex}`}
-                  maxPoints={activeIndex === 25 ? skillPoints : maxOf(activeIndex)}
-                  onComplete={(value) => {
-                    if (activeIndex === 25) saveFinalScore(value);
-                    else saveResult(activeIndex, value);
-                  }}
+                  maxPoints={maxOf(activeIndex)}
+                  onComplete={(value) => saveResult(activeIndex, value)}
                 />
               </>
             ) : (

@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "SKILLION",
-  description: "A daily grid of precision games.",
+  description: "A daily challenge of skill-based minigames.",
   icons: {
     icon: "/icon.png",
   },

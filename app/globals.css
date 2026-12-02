@@ -296,7 +296,6 @@ input {
 .row-lock-2 { --lock-color: #c0a45c; }
 .row-lock-3 { --lock-color: #b87550; }
 .row-lock-4 { --lock-color: #b4574b; }
-.row-lock-5 { --lock-color: #8a3436; }
 
 /* An unlocked row drops its lock and threshold; the line alone stays. */
 .row-lock-open .row-lock-token {
@@ -386,29 +385,6 @@ input {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-.game-row:last-child {
-  grid-template-columns: 44px repeat(5, minmax(0, 1fr)) 44px;
-}
-
-.game-tile.finale {
-  grid-column: 2 / 7;
-  aspect-ratio: auto;
-  height: 46px;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
-  background: #000;
-}
-
-.game-tile.finale .tile-name {
-  position: static;
-  width: auto;
-  padding: 0;
-  background: none;
-  font-size: 12px;
 }
 
 .game-end {
@@ -2239,8 +2215,7 @@ input {
     padding-right: 4px;
   }
 
-  .game-row,
-  .game-row:last-child {
+  .game-row {
     grid-template-columns: 30px repeat(5, minmax(0, 1fr));
     gap: 2px;
   }
@@ -2288,15 +2263,6 @@ input {
 
   .game-tile.done .tile-score i {
     display: none;
-  }
-
-  .game-tile.finale {
-    height: 44px;
-  }
-
-  .game-tile.finale .tile-name {
-    font-size: 12px;
-    -webkit-line-clamp: 1;
   }
 
   .footer-icon:first-child {
