@@ -68,6 +68,7 @@ function PatchNotes() {
         <li><strong>Lazer Tag:</strong> Added a pen tool for planning.</li>
         <li><strong>Stopwatch:</strong> Made timing less lenient.</li>
         <li>Added a fancy unlocking animation for each row.</li>
+        <li>Nerfed/buffed various games.</li>
       </ul>
       <h3>
         Version 0.2 <time>Nov 30, 2026</time>
@@ -79,21 +80,21 @@ function PatchNotes() {
         <li><strong>Tempo:</strong> Renamed to <strong>Heartbeat</strong> and redesigned.</li>
         <li><strong>Stopwatch:</strong> Reworked to be less boring (4x more stopwatches!).</li>
         <li><strong>Traveller:</strong> Made more difficult by optimizing the computer&apos;s path.</li>
-        <li>Nerfed/buffed various games.</li>
         <li>Added space-bar control to various games.</li>
         <li>Changed final row unlock from 900k to 800k.</li>
         <li>Added a vertical score indicator beside the row locks.</li>
         <li>Added patch notes &amp; info to the main menu.</li>
+        <li>Nerfed/buffed various games.</li>
       </ul>
 
       <h3>
         Version 0.1 <time>Nov 26, 2026</time>
       </h3>
       <ul>
-        <li>Launched Skillion testing mode with 25 minigames and 1 finale minigame! (Original list: Count, Pizza, Split, Stopwatch, Gravity, Number Line, Minefield,
+        <li>Launched Skillion testing mode with 25 minigames and 1 finale minigame! (Original list: <strong>Count, Pizza, Split, Stopwatch, Gravity, Number Line, Minefield,
           The Wheel, Tempo, Unscramble, Sweet Spot, Perimeter, Color Match, Crash Landing, Lazer
           Tag, Traveller, Waterfall, Echolocation, Mirroring, Unfold, Reaction, Convergence,
-          Hovercraft, Prismatic, and Pillar.)</li>
+          Hovercraft, Prismatic, and Pillar.</strong>)</li>
       </ul>
     </>
   );
