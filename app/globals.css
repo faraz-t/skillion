@@ -452,6 +452,58 @@ input {
   cursor: pointer;
 }
 
+.share-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.share-actions .primary-button {
+  flex: 1 1 0;
+  width: auto;
+  margin-top: 0;
+}
+
+.primary-button.share-practice {
+  border: 1px solid rgba(243, 236, 226, 0.5);
+  background: transparent;
+  color: var(--foreground);
+}
+
+.primary-button.share-practice:hover {
+  background: rgba(243, 236, 226, 0.1);
+}
+
+.practice-notice {
+  cursor: auto;
+  width: min(100%, 360px);
+  padding: 24px 22px 22px;
+  border: 1px solid rgba(243, 236, 226, 0.55);
+  background: #000;
+  color: var(--ink);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+}
+
+.practice-notice p {
+  margin: 0 0 18px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+.practice-notice .primary-button {
+  margin-top: 0;
+}
+
+.game-tile.practiced .tile-score {
+  font-size: clamp(8.5px, 10cqw, 11px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0.82;
+}
+
 .primary-button:disabled {
   opacity: 0.3;
   cursor: not-allowed;
@@ -2033,6 +2085,19 @@ input {
   line-height: 1;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
+}
+
+.game-result-points.practice {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.result-practice-tag {
+  margin: 0;
+  color: var(--warn);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: none;
 }
 
 .result-text {

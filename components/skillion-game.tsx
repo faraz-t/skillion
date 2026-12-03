@@ -15,6 +15,7 @@ import {
 } from "@/lib/skillion";
 import { GAME_COMPONENTS, type AnyGameType } from "./games/game-registry";
 import { GameIntro } from "./games/game-intro";
+import { PracticeContext } from "./games/game-result";
 import { Info, ScrollText, Unlock } from "lucide-react";
 import { InfoSheet, type SheetKind } from "./info-sheet";
 import { IntroTour } from "./intro-tour";
@@ -55,6 +56,7 @@ export default function SkillionGame() {
   const runSeed = seed;
   const dailyNumber = seed ? getDailyNumber(seed) : 0;
   const storageKey = `${STORAGE_PREFIX}${seed}`;
+  const practiceKey = `${STORAGE_PREFIX}${seed}:practice`;
   const games = useMemo(
     () => (runSeed ? buildDailyGames(runSeed) : []),
     [runSeed],
@@ -63,6 +65,9 @@ export default function SkillionGame() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   // false = pre-game intro screen, true = the game itself is running.
   const [playing, setPlaying] = useState(false);
+  const [practiceMode, setPracticeMode] = useState(false);
+  const [practiced, setPracticed] = useState<boolean[]>(() => new Array(25).fill(false));
+  const [practiceNotice, setPracticeNotice] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [tourReplayKey, setTourReplayKey] = useState(0);
@@ -125,6 +130,8 @@ export default function SkillionGame() {
         unlockTimers.current = [];
         setRowUnlockAnimations(initialRowUnlockAnimations());
         setCells(new Array<CellResult | null>(25).fill(null));
+        setPracticeMode(false);
+        setPracticed(new Array(25).fill(false));
       }
       seedRef.current = today;
       setSeed(today);
@@ -154,17 +161,26 @@ export default function SkillionGame() {
         ) {
           setCells(saved.slice(0, 25));
         }
+        const savedPractice: unknown = JSON.parse(localStorage.getItem(practiceKey) ?? "null");
+        if (Array.isArray(savedPractice) && savedPractice.length === 25) {
+          setPracticeMode(true);
+          setPracticed(savedPractice.map(Boolean));
+        } else {
+          setPracticeMode(false);
+          setPracticed(new Array(25).fill(false));
+        }
       } catch {
         // Progress remains in memory if browser storage is unavailable.
       }
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [seed, storageKey]);
+  }, [seed, storageKey, practiceKey]);
 
   const skillPoints = cells.reduce((sum, cell) => sum + (cell?.points ?? 0), 0);
   const total = skillPoints;
   const isUnlocked = (row: number) => skillPoints >= UNLOCK_THRESHOLDS[row];
-  const isOpen = (index: number) => !cells[index] && isUnlocked(rowOf(index));
+  const isOpen = (index: number) =>
+    !cells[index] && !practiced[index] && (isUnlocked(rowOf(index)) || practiceMode);
   const hasPlayableGame = cells.some(
     (cell, index) => !cell && isUnlocked(rowOf(index)),
   );
@@ -222,6 +238,29 @@ export default function SkillionGame() {
     setActiveIndex(null);
   };
 
+  const savePractice = (index: number) => {
+    const next = [...practiced];
+    next[index] = true;
+    setPracticed(next);
+    try {
+      localStorage.setItem(practiceKey, JSON.stringify(next));
+    } catch {
+      // Practice progress stays in memory if browser storage is unavailable.
+    }
+    setActiveIndex(null);
+  };
+
+  const startPractice = () => {
+    setPracticeNotice(false);
+    setPracticeMode(true);
+    try {
+      localStorage.setItem(practiceKey, JSON.stringify(practiced));
+    } catch {
+      // Practice mode just won't survive a reload.
+    }
+  };
+  const canPractice = shareAvailable && !practiceMode && cells.some((cell) => !cell);
+
   // Luck remains implemented and registered, but is temporarily omitted from the daily run.
   const activeGame: GameDefinition | null = activeIndex === null ? null : games[activeIndex];
 
@@ -260,13 +299,24 @@ export default function SkillionGame() {
       {shareAvailable && (
         <section className="game-end" aria-live="polite">
           <pre className="share-result">{shareText}</pre>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => void navigator.clipboard?.writeText(shareText)}
-          >
-            Copy result
-          </button>
+          <div className="share-actions">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => void navigator.clipboard?.writeText(shareText)}
+            >
+              Copy result
+            </button>
+            {canPractice && (
+              <button
+                type="button"
+                className="primary-button share-practice"
+                onClick={() => setPracticeNotice(true)}
+              >
+                Continue for practice
+              </button>
+            )}
+          </div>
         </section>
       )}
 
@@ -303,7 +353,7 @@ export default function SkillionGame() {
         />
         {Array.from({ length: 5 }, (_, row) => {
           const animation = rowUnlockAnimations[row];
-          const tokenClass = animation.phase === "gone" || (isUnlocked(row) && animation.phase === "idle")
+          const tokenClass = practiceMode || animation.phase === "gone" || (isUnlocked(row) && animation.phase === "idle")
             ? "row-lock-open"
             : "";
           return (
@@ -327,7 +377,8 @@ export default function SkillionGame() {
               const game = games[index] ?? { type: GAME_POOL[0].type, name: "" };
               const open = isOpen(index);
               const result = cells[index];
-              const state = result ? "done" : open ? "open" : "locked";
+              const isPracticed = !result && practiced[index];
+              const state = result ? "done" : isPracticed ? "done practiced" : open ? "open" : "locked";
               return (
                 <button
                   type="button"
@@ -343,7 +394,9 @@ export default function SkillionGame() {
                 >
                   <span className="tile-name">{game.name}</span>
                   <span className="tile-score">
-                    {result ? (
+                    {isPracticed ? (
+                      "Practice"
+                    ) : result ? (
                       <>
                         {shortPoints(result.points)}
                         <i>/{shortPoints(maxOf(index))}</i>
@@ -407,15 +460,18 @@ export default function SkillionGame() {
         >
           <div className="stage" ref={stageRef}>
             {playing ? (
-              <>
+              <PracticeContext.Provider value={{ practice: practiceMode }}>
                 <ActiveGameComponent
                   key={`${runSeed}:cell-${activeIndex}`}
                   difficulty={difficultyOf(activeIndex)}
                   seed={`${runSeed}:cell-${activeIndex}`}
                   maxPoints={maxOf(activeIndex)}
-                  onComplete={(value) => saveResult(activeIndex, value)}
+                  onComplete={(value) => {
+                    if (practiceMode) savePractice(activeIndex);
+                    else saveResult(activeIndex, value);
+                  }}
                 />
-              </>
+              </PracticeContext.Provider>
             ) : (
               <GameIntro
                 type={activeGame.type}
@@ -427,6 +483,24 @@ export default function SkillionGame() {
                 onClose={() => setActiveIndex(null)}
               />
             )}
+          </div>
+        </div>
+      )}
+      {practiceNotice && (
+        <div
+          className="game-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Continue for practice"
+          onPointerDown={(event) => {
+            if (event.target === event.currentTarget) setPracticeNotice(false);
+          }}
+        >
+          <div className="practice-notice">
+            <p>The remaining games have been unlocked, but you will not receive any points. Good luck!</p>
+            <button type="button" className="primary-button" onClick={startPractice} autoFocus>
+              PLAY
+            </button>
           </div>
         </div>
       )}

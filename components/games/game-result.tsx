@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { formatPoints } from "@/lib/skillion";
 
 type Tone = "good" | "ok" | "bad";
@@ -14,6 +14,8 @@ function verdictOf(accuracy: number): [string, Tone, number] {
   if (accuracy >= 0.15) return ["Off the mark", "bad", 0];
   return ["Miss", "bad", 0];
 }
+
+export const PracticeContext = createContext<{ practice: boolean } | null>(null);
 
 export function GameResult({
   accuracy,
@@ -32,6 +34,7 @@ export function GameResult({
   const points = Math.round((maxPoints * accuracy) / 10) * 10;
   const [displayed, setDisplayed] = useState(0);
   const [, tone] = verdictOf(accuracy);
+  const practice = useContext(PracticeContext)?.practice ?? false;
 
   useEffect(() => {
     const duration = 650;
@@ -52,8 +55,11 @@ export function GameResult({
       {/* One box holds the score, what happened, and the accuracy meter. */}
       <div className="result-panel">
         <div className="result-panel-row">
-          <div className="game-result-points">+{formatPoints(displayed)}</div>
+          <div className={`game-result-points${practice ? " practice" : ""}`}>
+            {practice ? formatPoints(displayed) : `+${formatPoints(displayed)}`}
+          </div>
           <div className="result-text">
+            {practice && <p className="result-practice-tag">Practice (Not Scored)</p>}
             <p className="game-result-detail">{detail}</p>
           </div>
         </div>
