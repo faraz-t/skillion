@@ -60,6 +60,13 @@ function PatchNotes() {
   return (
     <>
       <h3>
+        Version 1.1 <time>Dec 3, 2026</time>
+      </h3>
+      <ul>
+        <li>Added practice mode (so you can play the locked minigames after completing all unlocked minigames).</li>
+        <li>Added an introduction tour.</li>
+      </ul>
+      <h3>
         Version 1.0 <time>Dec 2, 2026</time>
       </h3>
       <ul>

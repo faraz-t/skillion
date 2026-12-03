@@ -15,7 +15,7 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
     how: "Cut off the given percentage.",
   },
   timer: {
-    how: "Stop four clocks at their target times. All clocks start together and fade after a few seconds.",
+    how: "Stop four clocks at their target times. All clocks start together and fade after a few seconds. Note: the target times will also disappear.",
   },
   middle: {
     how: "Tap the center of gravity of all the circles. ",
