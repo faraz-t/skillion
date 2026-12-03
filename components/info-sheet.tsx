@@ -6,7 +6,15 @@ import { CloseIcon } from "./games/game-intro";
 export type SheetKind = "notes" | "info";
 
 /** Popup for the two footer icons. */
-export function InfoSheet({ kind, onClose }: { kind: SheetKind; onClose: () => void }) {
+export function InfoSheet({
+  kind,
+  onClose,
+  onViewTour,
+}: {
+  kind: SheetKind;
+  onClose: () => void;
+  onViewTour: () => void;
+}) {
   // Escape closes; the page behind doesn't scroll while the popup is open.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -40,7 +48,9 @@ export function InfoSheet({ kind, onClose }: { kind: SheetKind; onClose: () => v
             <CloseIcon />
           </button>
         </div>
-        <div className="sheet-body">{kind === "notes" ? <PatchNotes /> : <About />}</div>
+        <div className="sheet-body">
+          {kind === "notes" ? <PatchNotes /> : <About onViewTour={onViewTour} />}
+        </div>
       </div>
     </div>
   );
@@ -100,9 +110,10 @@ function PatchNotes() {
   );
 }
 
-function About() {
+function About({ onViewTour }: { onViewTour: () => void }) {
   return (
     <>
+      <h3>1. Overview</h3>
       <p>
         Skillion is a portmanteau of &quot;skill&quot; and &quot;million&quot;.
       </p>
@@ -120,7 +131,7 @@ function About() {
         minigame on your first try - keep practicing and you&apos;ll get there!
       </p>
 
-      <h3>Credits</h3>
+      <h3>2. Credits</h3>
       <h4>Created by</h4>
       <ul>
         <li>ffz</li>
@@ -131,10 +142,15 @@ function About() {
         <li>Mazon Lilo</li>
       </ul>
 
-      <h3>Feedback / Ideas</h3>
+      <h3>3. Feedback / Ideas</h3>
       <p>
         I will add a form here soon, so you can submit your feedback and ideas for new minigames, balancing updates, and other improvements. 
       </p>
+
+      <h3>4. Tour</h3>
+      <button type="button" className="sheet-tour-link" onClick={onViewTour}>
+        Take the introduction tour again
+      </button>
     </>
   );
 }

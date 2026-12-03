@@ -531,6 +531,24 @@ input {
   color: var(--ink);
 }
 
+.sheet-tour-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sheet-tour-link:hover,
+.sheet-tour-link:focus-visible {
+  color: var(--ink);
+}
+
 .sheet-body ul {
   list-style: disc;
   margin: 0 0 10px;
@@ -2221,6 +2239,9 @@ input {
   }
 
   .game-grid {
+    --tour-lock-column-width: 30px;
+    --tour-game-left: 32px;
+    --tour-game-width: calc(100% - 32px);
     gap: 2px;
   }
 

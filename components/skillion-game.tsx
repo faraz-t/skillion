@@ -17,6 +17,7 @@ import { GAME_COMPONENTS, type AnyGameType } from "./games/game-registry";
 import { GameIntro } from "./games/game-intro";
 import { Info, ScrollText, Unlock } from "lucide-react";
 import { InfoSheet, type SheetKind } from "./info-sheet";
+import { IntroTour } from "./intro-tour";
 
 type UnlockPhase = "idle" | "waiting" | "flash" | "fall" | "gone";
 type RowUnlockAnimation = { phase: UnlockPhase; fallX: number };
@@ -64,6 +65,7 @@ export default function SkillionGame() {
   const [playing, setPlaying] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<SheetKind | null>(null);
+  const [tourReplayKey, setTourReplayKey] = useState(0);
   const unlockTimers = useRef<number[]>([]);
   const [rowUnlockAnimations, setRowUnlockAnimations] = useState(initialRowUnlockAnimations);
 
@@ -267,7 +269,37 @@ export default function SkillionGame() {
         </section>
       )}
 
-      <section className="game-grid" aria-label="Daily game grid">
+      <section
+        className="game-grid"
+        aria-label="Daily game grid"
+        style={{
+          position: "relative",
+          "--tour-game-left": "47px",
+          "--tour-game-width": "calc(100% - 94px)",
+        } as React.CSSProperties}
+      >
+        <div
+          className="tour-games-target"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: "0 auto 0 var(--tour-game-left)",
+            zIndex: 1,
+            width: "var(--tour-game-width)",
+            pointerEvents: "none",
+          }}
+        />
+        <div
+          className="tour-locks-target"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: "0 auto 0 0",
+            zIndex: 1,
+            width: "var(--tour-lock-column-width, 44px)",
+            pointerEvents: "none",
+          }}
+        />
         {Array.from({ length: 5 }, (_, row) => {
           const animation = rowUnlockAnimations[row];
           const tokenClass = animation.phase === "gone" || (isUnlocked(row) && animation.phase === "idle")
@@ -348,7 +380,18 @@ export default function SkillionGame() {
         </button>
       </footer>
 
-      {sheet && <InfoSheet kind={sheet} onClose={() => setSheet(null)} />}
+      <IntroTour ready={Boolean(seed)} replayKey={tourReplayKey} />
+
+      {sheet && (
+        <InfoSheet
+          kind={sheet}
+          onClose={() => setSheet(null)}
+          onViewTour={() => {
+            setSheet(null);
+            setTourReplayKey((key) => key + 1);
+          }}
+        />
+      )}
 
       {activeIndex !== null && activeGame && ActiveGameComponent && (
         <div
