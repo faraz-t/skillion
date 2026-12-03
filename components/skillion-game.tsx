@@ -49,8 +49,8 @@ function isCellResult(value: unknown): value is CellResult | null {
 }
 
 export default function SkillionGame() {
-  // The date key (YYYY-MM-DD, UTC) is the one and only seed for the whole day: the game order,
-  // and every puzzle inside every game, is derived from it, so all players see the same thing.
+  // The local date key (YYYY-MM-DD) is the one seed for the player's day: the game order and
+  // every puzzle inside each game are derived from it.
   const [seed, setSeed] = useState("");
   const runSeed = seed;
   const dailyNumber = seed ? getDailyNumber(seed) : 0;
@@ -106,8 +106,9 @@ export default function SkillionGame() {
     setActiveIndex(index);
   };
 
-  // Pick today's date on mount, and again if the page is left open past 00:00 UTC. The switch
-  // waits until no game is open, so a run in progress is never pulled out from under the player.
+  // Pick today's local date on mount, and again if the page is left open past local midnight.
+  // The switch waits until no game is open, so a run in progress is never pulled out from under
+  // the player.
   const busyRef = useRef(false);
   busyRef.current = activeIndex !== null;
   const seedRef = useRef("");

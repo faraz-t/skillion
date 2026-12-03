@@ -104,15 +104,15 @@ export function makeRng(seed: string) {
 export const LAUNCH_DATE = "2026-12-02";
 
 /**
- * Today's date key (YYYY-MM-DD), in UTC, so every player worldwide switches to the new day at
- * the same instant (00:00 UTC) no matter what time zone their device is in. Every seed in the
- * game is derived from this string. A clock set before launch is treated as launch day.
+ * Today's local date key (YYYY-MM-DD), so each player switches to the new day at midnight in
+ * their device's time zone. Every seed in the game is derived from this string. A clock set
+ * before launch is treated as launch day.
  */
 export function getDailySeed(date = new Date()) {
   const key = [
-    date.getUTCFullYear(),
-    String(date.getUTCMonth() + 1).padStart(2, "0"),
-    String(date.getUTCDate()).padStart(2, "0"),
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
   ].join("-");
   return key < LAUNCH_DATE ? LAUNCH_DATE : key;
 }
