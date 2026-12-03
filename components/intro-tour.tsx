@@ -66,7 +66,7 @@ export function IntroTour({ ready, replayKey }: { ready: boolean; replayKey: num
           element: '[aria-label="Info"]',
           popover: {
             title: "Info",
-            description: "Learn more about Skillion and its creators, or give feedback and ideas.",
+            description: "Learn more about Skillion or give feedback and ideas.",
             side: "top",
           },
         },
