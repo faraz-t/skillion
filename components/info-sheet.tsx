@@ -101,7 +101,7 @@ function PatchNotes() {
         Version 0.1 <time>Nov 26, 2026</time>
       </h3>
       <ul>
-        <li>Launched Skillion testing mode with 25 minigames and 1 finale minigame! (Original list: <strong>Count, Pizza, Split, Stopwatch, Gravity, Number Line, Minefield,
+        <li>Skillion is now in public testing mode with 25 minigames and 1 finale minigame! (Original list: <strong>Count, Pizza, Split, Stopwatch, Gravity, Number Line, Minefield,
           The Wheel, Tempo, Unscramble, Sweet Spot, Perimeter, Color Match, Crash Landing, Lazer
           Tag, Traveller, Waterfall, Echolocation, Mirroring, Unfold, Reaction, Convergence,
           Hovercraft, Prismatic, and Pillar.</strong>)</li>
