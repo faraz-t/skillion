@@ -128,10 +128,7 @@ function About({ onViewTour }: { onViewTour: () => void }) {
       <p>
         This game is designed to be challenging, and to encourage players to play every day and
         improve their skills over time. Don&apos;t be discouraged if you don&apos;t unlock the final
-        row on your first try - keep practicing and you&apos;ll get there!
-      </p>
-      <p>
-        The 25 minigames are randomly ordered each day. Each minigame has a hidden difficulty value, which scales the difficulty based on the row it appears in. All players will have the exact same gameplay experience each day (all random in-game elements are seeded to the same value for all players).
+        minigame on your first try - keep practicing and you&apos;ll get there!
       </p>
 
       <h3>2. Credits</h3>

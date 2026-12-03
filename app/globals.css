@@ -351,40 +351,72 @@ input {
   opacity: 0.45;
 }
 
-.tile-name {
+/*
+ * Tile text: the name sits bottom-left (same anchor as the big title on the intro screen) and the
+ * points sit top-right. A soft scrim at the foot of each tile keeps the name readable on the
+ * brightest parts of the painting without flattening the colour, and the type scales with the
+ * tile so long names wrap instead of getting cut off.
+ */
+.game-tile {
+  container-type: inline-size;
+}
+
+.game-tile::after {
+  content: "";
   position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(6, 6, 8, 0.5) 0%, rgba(6, 6, 8, 0.18) 38%, transparent 62%);
+}
+
+.tile-name,
+.tile-score {
+  position: absolute;
+  z-index: 1;
+}
+
+.tile-name {
   left: 0;
-  top: 0;
+  bottom: 0;
   width: 100%;
-  padding: 8px;
+  padding: 0 7px 7px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  overflow-wrap: normal;
+  font-size: clamp(8.5px, 11cqw, 14px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
 
 .tile-score {
-  position: absolute;
-  left: 8px;
-  bottom: 7px;
-  font-size: 11px;
-  font-weight: 500;
+  right: 7px;
+  top: 6px;
+  font-size: clamp(8.5px, 10cqw, 11px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  opacity: 0.82;
 }
 
 .tile-score i {
-  opacity: 0.7;
+  opacity: 0.6;
   font-style: normal;
 }
 
 .game-tile.done .tile-score {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: clamp(11px, 15cqw, 16px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  opacity: 1;
+}
+
+.game-tile.locked::after {
+  background: linear-gradient(to top, rgba(6, 6, 8, 0.4), transparent 60%);
 }
 
 .game-end {
@@ -653,18 +685,33 @@ input {
   background-repeat: repeat;
 }
 
-/* public/rainbowgradient.jpg fills the hero, shaded a little so the title always reads. */
+/*
+ * public/rainbowgradient.jpg now bleeds into the whole card instead of sitting in a boxed header.
+ * It is laid over the top of the intro at full width and dissolves downward (mask) into the dark
+ * grain, so there is no hard seam between "hero" and "body". A thin darkening ramp keeps the white
+ * title legible, and the title sits on the fade line so the colour appears to pour out from behind it.
+ */
+.stage-intro::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 78%;
+  z-index: 0;
+  background:
+    linear-gradient(rgba(8, 8, 10, 0.1), rgba(8, 8, 10, 0.34)),
+    #000 url("/rainbowgradient.jpg") center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 34%, rgba(0, 0, 0, 0.55) 52%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 34%, rgba(0, 0, 0, 0.55) 52%, transparent 100%);
+}
+
 .stage-hero {
   position: relative;
-  flex: 0 0 44%;
+  z-index: 1;
+  flex: 0 0 40%;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 5cqw 6cqw;
-  overflow: hidden;
-  background:
-    linear-gradient(rgba(8, 8, 10, 0.18), rgba(8, 8, 10, 0.5)),
-    #000 url("/rainbowgradient.jpg") center / cover no-repeat;
+  padding: 5cqw 6cqw 4.5cqw;
 }
 
 .stage-title {
@@ -676,10 +723,12 @@ input {
   line-height: 0.95;
   letter-spacing: -0.045em;
   white-space: nowrap;
-  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 26px rgba(0, 0, 0, 0.45);
 }
 
 .stage-body {
+  position: relative;
+  z-index: 1;
   flex: 1;
   display: flex;
   flex-direction: column;
