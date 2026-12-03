@@ -42,7 +42,7 @@ export function IntroTour({ ready, replayKey }: { ready: boolean; replayKey: num
           element: ".tour-games-target",
           popover: {
             title: "Games",
-            description: "You'll play up to 25 minigames on this grid.\nThey test skills like reaction time, memory, and pattern recognition.",
+            description: "You'll play up to 25 minigames on this grid. They test skills like reaction time, memory, and pattern recognition.",
             side: "bottom",
           },
         },
