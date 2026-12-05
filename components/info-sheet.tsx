@@ -146,6 +146,7 @@ function About({ onViewTour }: { onViewTour: () => void }) {
         minigame on your first try - keep practicing and you&apos;ll get there!
       </p>
 
+      {/*
       <h3>2. Credits</h3>
       <h4>Created by</h4>
       <ul>
@@ -156,13 +157,14 @@ function About({ onViewTour }: { onViewTour: () => void }) {
         <li>COWISLIFE</li>
         <li>Mazon Lilo</li>
       </ul>
+      */}
 
-      <h3>3. Feedback / Ideas</h3>
+      <h3>2. Feedback / Ideas</h3>
       <p>
         I will add a form here soon, so you can submit your feedback and ideas for new minigames, balancing updates, and other improvements. 
       </p>
 
-      <h3>4. Tour</h3>
+      <h3>3. Tour</h3>
       <button type="button" className="sheet-tour-link" onClick={onViewTour}>
         Take the introduction tour again
       </button>
