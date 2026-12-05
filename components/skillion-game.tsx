@@ -30,6 +30,17 @@ function shortPoints(value: number) {
   return value >= 1000 ? `${+(value / 1000).toFixed(1)}k` : String(value);
 }
 
+function scoreTone(accuracy: number): "green" | "yellow" | "red" {
+  if (accuracy >= 0.8) return "green";
+  if (accuracy >= 0.45) return "yellow";
+  return "red";
+}
+
+function scoreEmoji(accuracy: number) {
+  const emojis = { green: "🟩", yellow: "🟨", red: "🟥" };
+  return emojis[scoreTone(accuracy)];
+}
+
 function rowOf(index: number) {
   return Math.floor(index / 5);
 }
@@ -271,9 +282,7 @@ export default function SkillionGame() {
       Array.from({ length: 5 }, (_, column) => {
         const cell = cells[row * 5 + column];
         if (!cell) return "⬛";
-        if (cell.accuracy >= 0.8) return "🟩";
-        if (cell.accuracy >= 0.45) return "🟨";
-        return "🟥";
+        return scoreEmoji(cell.accuracy);
       }).join(""),
     ),
     `${formatPoints(total)} / 1,000,000`,
@@ -378,6 +387,9 @@ export default function SkillionGame() {
               const open = isOpen(index);
               const result = cells[index];
               const isPracticed = !result && practiced[index];
+              const displayName = practiceMode || result || isUnlocked(row)
+                ? game.name
+                : "???";
               const state = result ? "done" : isPracticed ? "done practiced" : open ? "open" : "locked";
               return (
                 <button
@@ -390,19 +402,21 @@ export default function SkillionGame() {
                   } as React.CSSProperties}
                   disabled={!open}
                   onClick={() => openGame(index)}
-                  title={`${game.name}: up to ${formatPoints(maxOf(index))} points`}
+                  title={`${displayName}: up to ${formatPoints(maxOf(index))} points`}
                 >
-                  <span className="tile-name">{game.name}</span>
+                  <span className="tile-name">{displayName}</span>
                   <span className="tile-score">
                     {isPracticed ? (
                       "Practice"
                     ) : result ? (
                       <>
-                        {shortPoints(result.points)}
+                        <span className={`tile-score-value score-${scoreTone(result.accuracy)}`}>
+                          {shortPoints(result.points)}
+                        </span>
                         <i>/{shortPoints(maxOf(index))}</i>
                       </>
                     ) : (
-                      shortPoints(maxOf(index))
+                      <span className="tile-score-value">{shortPoints(maxOf(index))}</span>
                     )}
                   </span>
                 </button>

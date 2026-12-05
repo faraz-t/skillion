@@ -27,7 +27,8 @@ const DOT_SPEED = 112; // px/s along the ring, same on both rings
 const SWITCH_SPEED = 430; // px/s while hopping between rings
 const SPAWN_R = 208; // debris is born just outside the board
 const COUNTDOWN = 1.2;
-const SCORE_TIME_CONSTANT = 19;
+const PACING_SCALE = 0.7;
+const SCORE_TIME_CONSTANT = 19 * PACING_SCALE;
 const START_ANGLE = -Math.PI / 2; // seconds to approach the point ceiling
 
 const TAU = Math.PI * 2;
@@ -64,7 +65,7 @@ export function createOrbitSim(): OrbitSim {
     radius: OUTER_R,
     target: OUTER_R,
     rocks: [],
-    nextSpawn: 1.75,
+    nextSpawn: 1.75 * PACING_SCALE,
     trail: [],
     dead: false,
   };
@@ -72,12 +73,12 @@ export function createOrbitSim(): OrbitSim {
 
 const rockSpeed = (t: number, difficulty: number) => {
   const start = 34 + difficulty * 5;
-  return start + (115 - start) * (1 - Math.exp(-t / 42));
+  return start + (115 - start) * (1 - Math.exp(-t / (42 * PACING_SCALE)));
 };
 const spawnGap = (t: number, difficulty: number) =>
-  0.3 + (1.75 - difficulty * 0.09 - 0.3) * Math.exp(-t / 25);
+  0.3 + (1.75 - difficulty * 0.09 - 0.3) * Math.exp(-t / (25 * PACING_SCALE));
 const aimChanceAt = (t: number, difficulty: number) =>
-  0.72 - (0.72 - (0.4 + difficulty * 0.02)) * Math.exp(-t / 45);
+  0.72 - (0.72 - (0.4 + difficulty * 0.02)) * Math.exp(-t / (45 * PACING_SCALE));
 
 function makeShape(size: number, rng: () => number) {
   const points = 7;

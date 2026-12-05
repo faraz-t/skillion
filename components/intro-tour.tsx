@@ -34,7 +34,7 @@ export function IntroTour({ ready, replayKey }: { ready: boolean; replayKey: num
           element: ".brand-line",
           popover: {
             title: "Welcome!",
-            description: "Skillion is a portmanteau of \"skill\" and \"million\".\n\nIt's a daily challenge of skill-based minigames, where you'll try to get up to 1,000,000 points.",
+            description: "The name Skillion is a mix of \"skill\" + \"million\".\n\nIt's a daily challenge of skill-based minigames, where you'll try to get up to 1,000,000 points.",
             side: "bottom",
           },
         },

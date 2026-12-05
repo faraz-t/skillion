@@ -141,7 +141,7 @@ export default function StopwatchGame({ difficulty, seed, maxPoints, onComplete 
     <div className="game-content">
       <p className="game-prompt">
         {startedAt === null
-          ? <>Stop all four clocks at their targets. The targets will disappear once you click start.</>
+          ? <>Stop all four clocks at their target times. The targets will disappear once you click start.</>
           : <>Tap each clock to stop it. {stoppedCount} / 4 stopped.</>}
       </p>
       {board}

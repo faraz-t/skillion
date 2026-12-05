@@ -60,6 +60,14 @@ function PatchNotes() {
   return (
     <>
       <h3>
+        Version 1.2 <time>Dec 5, 2026</time>
+      </h3>
+      <ul>
+        <li>Redesigned the main grid.</li>
+        <li>Redesigned the minigame intro screen.</li>
+        <li><strong>Orbit:</strong> Asteroids now start scaling up faster, but the scoring is also more lenient (in other words, the minigame is similar difficulty to before, it just doesn't take as long).</li>
+      </ul>
+      <h3>
         Version 1.1 <time>Dec 3, 2026</time>
       </h3>
       <ul>
